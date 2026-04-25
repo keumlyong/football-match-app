@@ -140,8 +140,6 @@ export default function ProfileScreen() {
               <Text className="w-6 text-center text-gray-500 text-xs font-medium">场</Text>
               <Text className="w-8 text-center text-gray-500 text-xs font-medium">队长</Text>
               <Text className="w-14 text-center text-gray-500 text-xs font-medium">胜/平/负</Text>
-              <Text className="w-8 text-center text-gray-500 text-xs font-medium">进球</Text>
-              <Text className="w-8 text-center text-gray-500 text-xs font-medium">助攻</Text>
               <Text className="w-10 text-center text-gray-500 text-xs font-medium">积分</Text>
             </View>
             {/* 数据行 */}
@@ -152,7 +150,7 @@ export default function ProfileScreen() {
                 return (
                   <View
                     key={player.id}
-                    className={`flex-row items-center py-2 px-2 border-b border-gray-100 last:border-0 ${samePointsAsPrev ? 'bg-amber-50' : ''}`}
+                    className={`flex-row items-center py-2.5 px-2 border-b border-gray-100 last:border-0 ${samePointsAsPrev ? 'bg-amber-50' : ''}`}
                   >
                     <View className="w-6 items-center">
                       <Text className="text-blue-600 font-bold text-sm">{index + 1}</Text>
@@ -161,17 +159,15 @@ export default function ProfileScreen() {
                       <View className={`w-7 h-7 rounded-full items-center justify-center ${getPositionColor(player.position).split(' ')[0]}`}>
                         <FontAwesome6 name={getPositionIcon(player.position) as any} size={12} color="#FFF" />
                       </View>
-                      <Text className="text-gray-900 font-medium ml-2 text-xs" numberOfLines={1}>{player.name}</Text>
+                      <Text className="text-gray-900 font-medium ml-2 text-sm" numberOfLines={1}>{player.name}</Text>
                     </View>
-                    <Text className="w-6 text-center text-gray-700 text-xs">{player.total_games}</Text>
-                    <Text className="w-8 text-center text-amber-600 text-xs font-medium">{player.captain_count || 0}</Text>
-                    <Text className="w-14 text-center text-gray-700 text-xs">
+                    <Text className="w-6 text-center text-gray-700 text-sm">{player.total_games}</Text>
+                    <Text className="w-8 text-center text-amber-600 text-sm font-medium">{player.captain_count || 0}</Text>
+                    <Text className="w-14 text-center text-gray-700 text-sm">
                       {player.wins || 0}/{player.draws || 0}/{player.losses || 0}
                     </Text>
-                    <Text className="w-8 text-center text-gray-700 text-xs">{player.total_goals}</Text>
-                    <Text className="w-8 text-center text-gray-700 text-xs">{player.total_assists || 0}</Text>
                     <View className="w-10 items-center">
-                      <Text className="text-gray-900 font-bold text-sm">{player.total_points || 0}</Text>
+                      <Text className="text-gray-900 font-bold text-base">{player.total_points || 0}</Text>
                     </View>
                   </View>
                 );
