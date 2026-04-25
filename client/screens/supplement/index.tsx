@@ -333,18 +333,17 @@ export default function SupplementScreen() {
     <View key={`${sourceTeam}-${player.player_id}`} className="bg-white rounded-xl p-3 mb-2 shadow-sm">
       <View className="flex-row items-center justify-between">
         <View className="flex-row items-center flex-1">
-          <View className={`w-8 h-8 rounded-full items-center justify-center ${sourceTeam === 'A' ? 'bg-red-100' : sourceTeam === 'B' ? 'bg-blue-100' : 'bg-gray-100'}`}>
-            <Text className={`font-bold text-sm ${sourceTeam === 'A' ? 'text-red-700' : sourceTeam === 'B' ? 'text-blue-700' : 'text-gray-700'}`}>
+          <View className={`w-10 h-10 rounded-full items-center justify-center ${sourceTeam === 'A' ? 'bg-red-100' : sourceTeam === 'B' ? 'bg-blue-100' : 'bg-gray-100'}`}>
+            <Text className={`font-bold text-base ${sourceTeam === 'A' ? 'text-red-700' : sourceTeam === 'B' ? 'text-blue-700' : 'text-gray-700'}`}>
               {player.player_name?.[0]}
             </Text>
           </View>
-          <View className="ml-2 flex-1">
-            <View className="flex-row items-center">
-              <Text className="text-gray-900 text-sm font-medium">{player.player_name}</Text>
+          <View className="ml-3 flex-1">
+            <View className="flex-row items-center flex-wrap">
+              <Text className="text-gray-900 text-sm font-medium" numberOfLines={1}>{player.player_name}</Text>
               {player.is_captain && (
-                <View className="bg-amber-100 px-1.5 py-0.5 rounded-full ml-2 flex-row items-center">
-                  <FontAwesome6 name="star" size={10} color="#D97706" />
-                  <Text className="text-amber-700 text-xs font-medium ml-1">队长</Text>
+                <View className="bg-amber-500 px-1.5 py-0.5 rounded ml-2">
+                  <Text className="text-white text-xs font-bold">C</Text>
                 </View>
               )}
             </View>
@@ -408,7 +407,7 @@ export default function SupplementScreen() {
                 className={`w-8 h-8 rounded-lg items-center justify-center ml-1 ${player.is_captain ? 'bg-amber-500' : 'bg-amber-100'}`}
                 onPress={() => toggleCaptain(sourceTeam, player.player_id)}
               >
-                <FontAwesome6 name="star" size={14} color={player.is_captain ? '#FFF' : '#D97706'} />
+                <Text className={`font-bold text-sm ${player.is_captain ? 'text-white' : 'text-amber-600'}`}>C</Text>
               </TouchableOpacity>
             )}
           </View>
