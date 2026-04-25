@@ -6,10 +6,19 @@ import { Screen } from '@/components/Screen';
 import { useSafeRouter } from '@/hooks/useSafeRouter';
 import { createGame } from '@/utils/api';
 
-// 生成日期选项（未来30天）
+// 生成日期选项（过去90天 + 未来30天）
 const generateDateOptions = () => {
   const dates = [];
   const today = new Date();
+  // 过去90天
+  for (let i = 90; i >= 1; i--) {
+    const date = new Date(today);
+    date.setDate(date.getDate() - i);
+    dates.push(date);
+  }
+  // 今天
+  dates.push(new Date(today));
+  // 未来30天
   for (let i = 1; i <= 30; i++) {
     const date = new Date(today);
     date.setDate(date.getDate() + i);
@@ -36,8 +45,8 @@ export default function CreateGameScreen() {
   const [location, setLocation] = useState('');
   const [totalSlots, setTotalSlots] = useState('22');
   
-  // 默认选择明天
-  const [selectedDate, setSelectedDate] = useState(DATE_OPTIONS[0]);
+  // 默认选择今天
+  const [selectedDate, setSelectedDate] = useState(new Date());
   const [selectedTime, setSelectedTime] = useState('09:00');
   
   // 显示选择器状态
@@ -81,9 +90,14 @@ export default function CreateGameScreen() {
   };
 
   const formatDate = (date: Date) => {
+    const today = new Date();
+    const isToday = date.toDateString() === today.toDateString();
     const month = (date.getMonth() + 1).toString().padStart(2, '0');
     const day = date.getDate().toString().padStart(2, '0');
     const weekDay = ['周日', '周一', '周二', '周三', '周四', '周五', '周六'][date.getDay()];
+    if (isToday) {
+      return `今天 ${month}月${day}日 ${weekDay}`;
+    }
     return `${month}月${day}日 ${weekDay}`;
   };
 

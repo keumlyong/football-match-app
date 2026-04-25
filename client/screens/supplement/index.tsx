@@ -154,7 +154,7 @@ export default function SupplementScreen() {
     setPlayerPickerVisible(false);
   };
 
-  const movePlayerToTeam = (player: PlayerAssignment, from: 'unassigned' | 'A' | 'B', to: 'unassigned' | 'A' | 'B') => {
+  const movePlayerToTeam = (player: PlayerAssignment, from: 'A' | 'B' | 'U', to: 'A' | 'B' | 'U') => {
     const removeFrom = from === 'A' ? teamA : from === 'B' ? teamB : unassigned;
     const addTo = to === 'A' ? teamA : to === 'B' ? teamB : unassigned;
     
@@ -216,6 +216,20 @@ export default function SupplementScreen() {
     const scoreA = parseInt(teamAScore) || 0;
     const scoreB = parseInt(teamBScore) || 0;
     
+    // 验证球员进球总数与队伍得分一致
+    const teamATotalGoals = teamA.reduce((sum, p) => sum + (parseInt(p.goals) || 0), 0);
+    const teamBTotalGoals = teamB.reduce((sum, p) => sum + (parseInt(p.goals) || 0), 0);
+    
+    if (teamATotalGoals !== scoreA) {
+      Alert.alert('错误', `红队进球数验证失败：\n红队得分 ${scoreA} 个，但球员进球总数为 ${teamATotalGoals} 个\n两者必须一致！`);
+      return;
+    }
+    
+    if (teamBTotalGoals !== scoreB) {
+      Alert.alert('错误', `蓝队进球数验证失败：\n蓝队得分 ${scoreB} 个，但球员进球总数为 ${teamBTotalGoals} 个\n两者必须一致！`);
+      return;
+    }
+    
     // 构建进球和助攻数据
     const teamAGoals: Record<number, number> = {};
     const teamBGoals: Record<number, number> = {};
@@ -264,17 +278,7 @@ export default function SupplementScreen() {
   const renderPlayerCard = (player: PlayerAssignment, sourceTeam: 'A' | 'B' | 'U', showStats: boolean = false) => (
     <View key={`${sourceTeam}-${player.player_id}`} className="bg-white rounded-xl p-3 mb-2 shadow-sm">
       <View className="flex-row items-center justify-between">
-        <TouchableOpacity 
-          className="flex-row items-center flex-1"
-          onPress={() => {
-            if (sourceTeam === 'U') {
-              // 未分配球员，可以选择加入红队或蓝队
-            } else {
-              // 已分配球员，点击移回未分配
-              movePlayerToTeam(player, sourceTeam === 'A' ? 'A' : 'B', 'unassigned');
-            }
-          }}
-        >
+        <View className="flex-row items-center flex-1">
           <View className={`w-8 h-8 rounded-full items-center justify-center ${sourceTeam === 'A' ? 'bg-red-100' : sourceTeam === 'B' ? 'bg-blue-100' : 'bg-gray-100'}`}>
             <Text className={`font-bold text-sm ${sourceTeam === 'A' ? 'text-red-700' : sourceTeam === 'B' ? 'text-blue-700' : 'text-gray-700'}`}>
               {player.player_name?.[0]}
@@ -284,7 +288,7 @@ export default function SupplementScreen() {
             <Text className="text-gray-900 text-sm font-medium">{player.player_name}</Text>
             <Text className={`text-xs ${getPositionColor(player.position)} px-1.5 py-0.5 rounded w-fit`}>{player.position}</Text>
           </View>
-        </TouchableOpacity>
+        </View>
         
         {showStats ? (
           <View className="flex-row items-center">
@@ -313,18 +317,30 @@ export default function SupplementScreen() {
           </View>
         ) : (
           <View className="flex-row">
-            <TouchableOpacity 
-              className="w-8 h-8 bg-red-100 rounded-lg items-center justify-center mr-1"
-              onPress={() => movePlayerToTeam(player, sourceTeam === 'A' ? 'A' : 'B', 'A')}
-            >
-              <FontAwesome6 name="chevron-right" size={14} color="#DC2626" />
-            </TouchableOpacity>
-            <TouchableOpacity 
-              className="w-8 h-8 bg-blue-100 rounded-lg items-center justify-center"
-              onPress={() => movePlayerToTeam(player, sourceTeam === 'A' ? 'A' : 'B', 'B')}
-            >
-              <FontAwesome6 name="chevron-left" size={14} color="#2563EB" />
-            </TouchableOpacity>
+            {sourceTeam !== 'A' && (
+              <TouchableOpacity 
+                className="w-8 h-8 bg-red-100 rounded-lg items-center justify-center mr-1"
+                onPress={() => movePlayerToTeam(player, sourceTeam, 'A')}
+              >
+                <FontAwesome6 name="chevron-right" size={14} color="#DC2626" />
+              </TouchableOpacity>
+            )}
+            {sourceTeam !== 'B' && (
+              <TouchableOpacity 
+                className="w-8 h-8 bg-blue-100 rounded-lg items-center justify-center"
+                onPress={() => movePlayerToTeam(player, sourceTeam, 'B')}
+              >
+                <FontAwesome6 name="chevron-left" size={14} color="#2563EB" />
+              </TouchableOpacity>
+            )}
+            {sourceTeam !== 'U' && (
+              <TouchableOpacity 
+                className="w-8 h-8 bg-gray-100 rounded-lg items-center justify-center ml-1"
+                onPress={() => movePlayerToTeam(player, sourceTeam, 'U')}
+              >
+                <FontAwesome6 name="ban" size={14} color="#6B7280" />
+              </TouchableOpacity>
+            )}
           </View>
         )}
       </View>
@@ -518,13 +534,13 @@ export default function SupplementScreen() {
                           <View className="flex-row">
                             <TouchableOpacity 
                               className="w-8 h-8 bg-red-100 rounded-lg items-center justify-center mr-1"
-                              onPress={() => movePlayerToTeam(p, 'unassigned', 'A')}
+                              onPress={() => movePlayerToTeam(p, 'U', 'A')}
                             >
                               <Text className="text-red-600 text-xs font-bold">红</Text>
                             </TouchableOpacity>
                             <TouchableOpacity 
                               className="w-8 h-8 bg-blue-100 rounded-lg items-center justify-center"
-                              onPress={() => movePlayerToTeam(p, 'unassigned', 'B')}
+                              onPress={() => movePlayerToTeam(p, 'U', 'B')}
                             >
                               <Text className="text-blue-600 text-xs font-bold">蓝</Text>
                             </TouchableOpacity>
