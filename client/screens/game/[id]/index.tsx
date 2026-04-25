@@ -1,11 +1,11 @@
 import { useEffect, useState, useCallback } from 'react';
-import { View, Text, ScrollView, TouchableOpacity } from 'react-native';
+import { View, Text, ScrollView, TouchableOpacity, Alert } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useFocusEffect } from 'expo-router';
 import { FontAwesome6 } from '@expo/vector-icons';
 import { Screen } from '@/components/Screen';
 import { useSafeRouter, useSafeSearchParams } from '@/hooks/useSafeRouter';
-import { getGameDetail } from '@/utils/api';
+import { getGameDetail, deleteGame } from '@/utils/api';
 
 interface PlayerRecord {
   player_id: number;
@@ -104,6 +104,31 @@ export default function GameDetailScreen() {
     if (!game?.record) return undefined;
     const records = team === 'A' ? game.record.team_a_players : game.record.team_b_players;
     return records.find(r => r.player_id === playerId);
+  };
+
+  const handleDelete = () => {
+    Alert.alert(
+      '删除比赛',
+      `确定要删除"${game?.title}"吗？此操作不可恢复。`,
+      [
+        { text: '取消', style: 'cancel' },
+        {
+          text: '删除',
+          style: 'destructive',
+          onPress: async () => {
+            try {
+              await deleteGame(game!.id);
+              Alert.alert('成功', '比赛已删除', [
+                { text: '确定', onPress: () => router.back() }
+              ]);
+            } catch (error) {
+              console.error('Failed to delete game:', error);
+              Alert.alert('错误', '删除失败');
+            }
+          }
+        }
+      ]
+    );
   };
 
   if (loading) {
@@ -378,6 +403,19 @@ export default function GameDetailScreen() {
             </View>
           </View>
         )}
+
+        {/* Delete Button */}
+        <View className="px-5 mt-6 mb-4">
+          <TouchableOpacity
+            className="bg-red-50 border border-red-200 rounded-2xl p-4 items-center"
+            onPress={handleDelete}
+          >
+            <View className="flex-row items-center">
+              <FontAwesome6 name="trash" size={18} color="#DC2626" />
+              <Text className="text-red-600 font-medium ml-2">删除此比赛</Text>
+            </View>
+          </TouchableOpacity>
+        </View>
       </ScrollView>
     </Screen>
   );

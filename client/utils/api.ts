@@ -79,13 +79,6 @@ export async function updateGame(id: number, data: any) {
   return response.json();
 }
 
-export async function deleteGame(id: number) {
-  const response = await fetch(`${API_BASE}/api/v1/games/${id}`, {
-    method: 'DELETE',
-  });
-  return response.json();
-}
-
 // 报名相关
 export async function registerForGame(gameId: number, playerId: number) {
   const response = await fetch(`${API_BASE}/api/v1/games/${gameId}/register`, {
@@ -105,6 +98,18 @@ export async function cancelRegistration(gameId: number, playerId: number) {
 
 export async function getGameRegistrations(gameId: number) {
   const response = await fetch(`${API_BASE}/api/v1/games/${gameId}/registrations`);
+  return response.json();
+}
+
+// 删除比赛
+export async function deleteGame(gameId: number) {
+  const response = await fetch(`${API_BASE}/api/v1/games/${gameId}`, {
+    method: 'DELETE',
+  });
+  if (!response.ok) {
+    const error = await response.json();
+    throw new Error(error.error || 'Delete failed');
+  }
   return response.json();
 }
 
