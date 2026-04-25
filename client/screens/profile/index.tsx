@@ -16,6 +16,9 @@ interface Player {
   total_assists?: number;
   total_points: number;
   games_played?: number;
+  wins?: number;
+  draws?: number;
+  losses?: number;
 }
 
 type TabType = 'points' | 'scorers' | 'assists' | 'players';
@@ -130,12 +133,14 @@ export default function ProfileScreen() {
         return (
           <View>
             {/* 表头 */}
-            <View className="flex-row items-center bg-gray-100 py-3 px-4 rounded-t-xl">
-              <Text className="w-8 text-center text-gray-500 text-xs font-medium">排名</Text>
+            <View className="flex-row items-center bg-gray-100 py-3 px-3 rounded-t-xl">
+              <Text className="w-6 text-center text-gray-500 text-xs font-medium">排</Text>
               <Text className="flex-1 text-gray-500 text-xs font-medium ml-2">球员</Text>
-              <Text className="w-10 text-center text-gray-500 text-xs font-medium">场次</Text>
-              <Text className="w-16 text-center text-gray-500 text-xs font-medium">进球/助攻</Text>
-              <Text className="w-12 text-center text-gray-500 text-xs font-medium">积分</Text>
+              <Text className="w-6 text-center text-gray-500 text-xs font-medium">场</Text>
+              <Text className="w-14 text-center text-gray-500 text-xs font-medium">胜/平/负</Text>
+              <Text className="w-10 text-center text-gray-500 text-xs font-medium">进球</Text>
+              <Text className="w-10 text-center text-gray-500 text-xs font-medium">助攻</Text>
+              <Text className="w-10 text-center text-gray-500 text-xs font-medium">积分</Text>
             </View>
             {/* 数据行 */}
             <View className="bg-white rounded-b-xl overflow-hidden">
@@ -145,23 +150,25 @@ export default function ProfileScreen() {
                 return (
                   <View
                     key={player.id}
-                    className={`flex-row items-center py-3 px-4 border-b border-gray-100 last:border-0 ${samePointsAsPrev ? 'bg-amber-50' : ''}`}
+                    className={`flex-row items-center py-2.5 px-3 border-b border-gray-100 last:border-0 ${samePointsAsPrev ? 'bg-amber-50' : ''}`}
                   >
-                    <View className="w-8 items-center">
-                      <Text className="text-blue-600 font-bold text-base">{index + 1}</Text>
+                    <View className="w-6 items-center">
+                      <Text className="text-blue-600 font-bold text-sm">{index + 1}</Text>
                     </View>
                     <View className="flex-1 flex-row items-center ml-2">
-                      <View className={`w-8 h-8 rounded-full items-center justify-center ${getPositionColor(player.position).split(' ')[0]}`}>
-                        <FontAwesome6 name={getPositionIcon(player.position) as any} size={14} color="#FFF" />
+                      <View className={`w-7 h-7 rounded-full items-center justify-center ${getPositionColor(player.position).split(' ')[0]}`}>
+                        <FontAwesome6 name={getPositionIcon(player.position) as any} size={12} color="#FFF" />
                       </View>
-                      <Text className="text-gray-900 font-medium ml-2 text-sm">{player.name}</Text>
+                      <Text className="text-gray-900 font-medium ml-2 text-xs" numberOfLines={1}>{player.name}</Text>
                     </View>
-                    <Text className="w-10 text-center text-gray-700 text-sm">{player.total_games}</Text>
-                    <Text className="w-16 text-center text-gray-700 text-sm">
-                      {player.total_goals}/{player.total_assists || 0}
+                    <Text className="w-6 text-center text-gray-700 text-xs">{player.total_games}</Text>
+                    <Text className="w-14 text-center text-gray-700 text-xs">
+                      {player.wins || 0}/{player.draws || 0}/{player.losses || 0}
                     </Text>
-                    <View className="w-12 items-center">
-                      <Text className="text-gray-900 font-bold text-base">{player.total_points || 0}</Text>
+                    <Text className="w-10 text-center text-gray-700 text-xs">{player.total_goals}</Text>
+                    <Text className="w-10 text-center text-gray-700 text-xs">{player.total_assists || 0}</Text>
+                    <View className="w-10 items-center">
+                      <Text className="text-gray-900 font-bold text-sm">{player.total_points || 0}</Text>
                     </View>
                   </View>
                 );
