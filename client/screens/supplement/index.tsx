@@ -322,7 +322,7 @@ export default function SupplementScreen() {
                 className="w-8 h-8 bg-red-100 rounded-lg items-center justify-center mr-1"
                 onPress={() => movePlayerToTeam(player, sourceTeam, 'A')}
               >
-                <FontAwesome6 name="chevron-right" size={14} color="#DC2626" />
+                <FontAwesome6 name="chevron-left" size={14} color="#DC2626" />
               </TouchableOpacity>
             )}
             {sourceTeam !== 'B' && (
@@ -330,7 +330,7 @@ export default function SupplementScreen() {
                 className="w-8 h-8 bg-blue-100 rounded-lg items-center justify-center"
                 onPress={() => movePlayerToTeam(player, sourceTeam, 'B')}
               >
-                <FontAwesome6 name="chevron-left" size={14} color="#2563EB" />
+                <FontAwesome6 name="chevron-right" size={14} color="#2563EB" />
               </TouchableOpacity>
             )}
             {sourceTeam !== 'U' && (
