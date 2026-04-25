@@ -1,10 +1,13 @@
 import { useEffect, useState, useCallback } from 'react';
-import { View, Text, ScrollView, TouchableOpacity, RefreshControl, Modal, TextInput, Alert } from 'react-native';
+import { View, Text, ScrollView, TouchableOpacity, RefreshControl, Modal, TextInput, Alert, Platform } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useFocusEffect } from 'expo-router';
 import { FontAwesome6 } from '@expo/vector-icons';
+import * as FileSystem from 'expo-file-system/legacy';
+import * as Sharing from 'expo-sharing';
 import { Screen } from '@/components/Screen';
-import { getPlayers, getTopScorers, createPlayer, getPlayerStats, getTopPoints, getTopAssists } from '@/utils/api';
+import { getPlayers, getTopScorers, createPlayer, getPlayerStats, getTopPoints, getTopAssists, exportStats } from '@/utils/api';
+import { API_BASE } from '@/utils/api';
 
 interface Player {
   id: number;
@@ -66,6 +69,56 @@ export default function ProfileScreen() {
     setRefreshing(true);
     await fetchData();
     setRefreshing(false);
+  };
+
+  const handleExportStats = async () => {
+    try {
+      Alert.alert('提示', '正在导出统计数据，请稍候...');
+      
+      if (Platform.OS === 'web') {
+        // Web 环境：直接下载
+        const link = document.createElement('a');
+        link.href = `${API_BASE}/api/v1/stats/export`;
+        link.download = 'statistics.xlsx';
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+      } else {
+        // Native 环境：使用 expo-sharing
+        const blob = await exportStats();
+        const reader = new FileReader();
+        reader.onloadend = async () => {
+          try {
+            const base64 = (reader.result as string).split(',')[1];
+            const fileUri = `${FileSystem.cacheDirectory}statistics.xlsx`;
+            await (FileSystem as any).writeAsStringAsync(fileUri, base64, {
+              encoding: (FileSystem as any).EncodingType.Base64,
+            });
+            
+            const isAvailable = await Sharing.isAvailableAsync();
+            if (isAvailable) {
+              await Sharing.shareAsync(fileUri, {
+                mimeType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+                dialogTitle: '分享统计数据',
+                UTI: 'com.microsoft.excel.xlsx',
+              });
+            } else {
+              Alert.alert('提示', '文件已保存到: ' + fileUri);
+            }
+          } catch (err) {
+            console.error('Error processing file:', err);
+            Alert.alert('错误', '文件处理失败');
+          }
+        };
+        reader.onerror = () => {
+          Alert.alert('错误', '文件读取失败');
+        };
+        reader.readAsDataURL(blob);
+      }
+    } catch (error) {
+      console.error('Export error:', error);
+      Alert.alert('错误', '导出失败，请重试');
+    }
   };
 
   const handleAddPlayer = async () => {
@@ -347,6 +400,17 @@ export default function ProfileScreen() {
         {/* Tab Content */}
         <View className="px-5 mt-4">
           {renderTabContent()}
+        </View>
+
+        {/* Download Button */}
+        <View className="px-5 mt-4">
+          <TouchableOpacity
+            className="bg-emerald-600 rounded-xl p-4 flex-row items-center justify-center"
+            onPress={handleExportStats}
+          >
+            <FontAwesome6 name="file-export" size={20} color="#FFFFFF" />
+            <Text className="text-white font-bold text-lg ml-2">导出统计数据</Text>
+          </TouchableOpacity>
         </View>
       </ScrollView>
 

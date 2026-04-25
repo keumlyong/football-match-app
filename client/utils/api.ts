@@ -1,6 +1,6 @@
 // API 服务 - 足球队比赛管理
 
-const API_BASE = process.env.EXPO_PUBLIC_BACKEND_BASE_URL || 'http://localhost:9091';
+export const API_BASE = process.env.EXPO_PUBLIC_BACKEND_BASE_URL || 'http://localhost:9091';
 
 // 球员相关
 export async function getPlayers() {
@@ -211,4 +211,13 @@ export async function getPlayerStats() {
 export async function getTopPoints() {
   const response = await fetch(`${API_BASE}/api/v1/stats/top-points`);
   return response.json();
+}
+
+// 导出统计数据为 xlsx
+export async function exportStats() {
+  const response = await fetch(`${API_BASE}/api/v1/stats/export`);
+  if (!response.ok) {
+    throw new Error('Export failed');
+  }
+  return response.blob();
 }

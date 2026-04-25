@@ -714,6 +714,69 @@ app.get('/api/v1/stats/top-points', (req, res) => {
   res.json(topPoints);
 });
 
+// ==================== 导出统计 API ====================
+import * as XLSX from 'xlsx';
+
+app.get('/api/v1/stats/export', (req, res) => {
+  // 积分榜数据（所有球员）
+  const pointsData = [...players]
+    .sort((a, b) => (b.total_points || 0) - (a.total_points || 0))
+    .map((p, index) => ({
+      '排名': index + 1,
+      '球员': p.name,
+      '位置': p.position,
+      '场次': p.total_games || 0,
+      '队长次数': p.captain_count || 0,
+      '胜': p.wins || 0,
+      '平': p.draws || 0,
+      '负': p.losses || 0,
+      '积分': p.total_points || 0
+    }));
+
+  // 射手榜数据（所有球员，按进球排序）
+  const scorersData = [...players]
+    .sort((a, b) => (b.total_goals || 0) - (a.total_goals || 0))
+    .map((p, index) => ({
+      '排名': index + 1,
+      '球员': p.name,
+      '位置': p.position,
+      '进球': p.total_goals || 0
+    }));
+
+  // 助攻榜数据（所有球员，按助攻排序）
+  const assistsData = [...players]
+    .sort((a, b) => (b.total_assists || 0) - (a.total_assists || 0))
+    .map((p, index) => ({
+      '排名': index + 1,
+      '球员': p.name,
+      '位置': p.position,
+      '助攻': p.total_assists || 0
+    }));
+
+  // 创建工作簿
+  const wb = XLSX.utils.book_new();
+  
+  // 添加积分榜 sheet
+  const wsPoints = XLSX.utils.json_to_sheet(pointsData);
+  XLSX.utils.book_append_sheet(wb, wsPoints, '积分榜');
+  
+  // 添加射手榜 sheet
+  const wsScorers = XLSX.utils.json_to_sheet(scorersData);
+  XLSX.utils.book_append_sheet(wb, wsScorers, '射手榜');
+  
+  // 添加助攻榜 sheet
+  const wsAssists = XLSX.utils.json_to_sheet(assistsData);
+  XLSX.utils.book_append_sheet(wb, wsAssists, '助攻榜');
+
+  // 生成 buffer
+  const buffer = XLSX.write(wb, { bookType: 'xlsx', type: 'buffer' });
+  
+  // 设置响应头
+  res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+  res.setHeader('Content-Disposition', 'attachment; filename=statistics.xlsx');
+  res.send(buffer);
+});
+
 app.listen(port, () => {
   console.log(`Server listening at http://localhost:${port}/`);
 });
