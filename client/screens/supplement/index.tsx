@@ -38,6 +38,7 @@ interface PlayerAssignment {
   position: string;
   goals: string;
   assists: string;
+  is_captain: boolean; // 是否为队长
 }
 
 export default function SupplementScreen() {
@@ -100,6 +101,7 @@ export default function SupplementScreen() {
           position: p.position || '中场',
           goals: '',
           assists: '',
+          is_captain: p.is_captain || false,
         }));
         const teamBData = teamsData.team_b.players.map((p: any) => ({
           player_id: p.id,
@@ -107,6 +109,7 @@ export default function SupplementScreen() {
           position: p.position || '中场',
           goals: '',
           assists: '',
+          is_captain: p.is_captain || false,
         }));
         setTeamA(teamAData);
         setTeamB(teamBData);
@@ -121,6 +124,7 @@ export default function SupplementScreen() {
             position: r.position,
             goals: '',
             assists: '',
+            is_captain: false,
           }));
           setUnassigned(initialUnassigned);
         } else {
@@ -132,6 +136,7 @@ export default function SupplementScreen() {
             position: p.position || '中场',
             goals: '',
             assists: '',
+            is_captain: false,
           }));
           setUnassigned(initialUnassigned);
           setAllPlayers(allPlayers);
@@ -169,6 +174,7 @@ export default function SupplementScreen() {
         position: p.position || '中场',
         goals: '',
         assists: '',
+        is_captain: false,
       }));
     
     // 合并到未分配列表（避免重复）
@@ -197,6 +203,18 @@ export default function SupplementScreen() {
     else setUnassigned(newAddTo);
   };
 
+  const toggleCaptain = (team: 'A' | 'B', playerId: number) => {
+    const targetTeam = team === 'A' ? teamA : teamB;
+    const setter = team === 'A' ? setTeamA : setTeamB;
+    
+    // 先将该队所有球员的队长状态设为 false
+    const updated = targetTeam.map(p => ({
+      ...p,
+      is_captain: p.player_id === playerId ? !p.is_captain : false
+    }));
+    setter(updated);
+  };
+
   const handleInputChange = (team: 'A' | 'B' | 'U', playerId: number, type: 'goals' | 'assists', value: string) => {
     const targetTeam = team === 'A' ? teamA : team === 'B' ? teamB : unassigned;
     const setter = team === 'A' ? setTeamA : team === 'B' ? setTeamB : setUnassigned;
@@ -216,11 +234,16 @@ export default function SupplementScreen() {
       return;
     }
 
+    const teamACaptain = teamA.find(p => p.is_captain)?.player_id;
+    const teamBCaptain = teamB.find(p => p.is_captain)?.player_id;
+
     try {
       await createGroups(
         selectedGame.id,
         teamA.map(p => p.player_id),
-        teamB.map(p => p.player_id)
+        teamB.map(p => p.player_id),
+        teamACaptain,
+        teamBCaptain
       );
       Alert.alert('成功', '分组已保存');
     } catch (error) {
@@ -316,8 +339,16 @@ export default function SupplementScreen() {
             </Text>
           </View>
           <View className="ml-2 flex-1">
-            <Text className="text-gray-900 text-sm font-medium">{player.player_name}</Text>
-            <Text className={`text-xs ${getPositionColor(player.position)} px-1.5 py-0.5 rounded w-fit`}>{player.position}</Text>
+            <View className="flex-row items-center">
+              <Text className="text-gray-900 text-sm font-medium">{player.player_name}</Text>
+              {player.is_captain && (
+                <View className="bg-amber-100 px-1.5 py-0.5 rounded-full ml-2 flex-row items-center">
+                  <FontAwesome6 name="star" size={10} color="#D97706" />
+                  <Text className="text-amber-700 text-xs font-medium ml-1">队长</Text>
+                </View>
+              )}
+            </View>
+            <Text className={`text-xs ${getPositionColor(player.position)} px-1.5 py-0.5 rounded w-fit mt-1`}>{player.position}</Text>
           </View>
         </View>
         
@@ -370,6 +401,14 @@ export default function SupplementScreen() {
                 onPress={() => movePlayerToTeam(player, sourceTeam, 'U')}
               >
                 <FontAwesome6 name="ban" size={14} color="#6B7280" />
+              </TouchableOpacity>
+            )}
+            {sourceTeam !== 'U' && (
+              <TouchableOpacity 
+                className={`w-8 h-8 rounded-lg items-center justify-center ml-1 ${player.is_captain ? 'bg-amber-500' : 'bg-amber-100'}`}
+                onPress={() => toggleCaptain(sourceTeam, player.player_id)}
+              >
+                <FontAwesome6 name="star" size={14} color={player.is_captain ? '#FFF' : '#D97706'} />
               </TouchableOpacity>
             )}
           </View>
@@ -655,6 +694,7 @@ export default function SupplementScreen() {
                         position: player.position || '中场',
                         goals: '',
                         assists: '',
+                        is_captain: false,
                       };
                       setUnassigned(prev => [...prev, newPlayer]);
                       setPlayerPickerVisible(false);
