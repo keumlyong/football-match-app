@@ -5,7 +5,7 @@ import { useFocusEffect } from 'expo-router';
 import { FontAwesome6 } from '@expo/vector-icons';
 import { Screen } from '@/components/Screen';
 import { useSafeRouter } from '@/hooks/useSafeRouter';
-import { getNeedSupplementGames, getGameRegistrations, createGroups, recordScore } from '@/utils/api';
+import { getNeedSupplementGames, getGameRegistrations, createGroups, recordScore, getPlayers, registerForGame } from '@/utils/api';
 
 interface Game {
   id: number;
@@ -14,6 +14,13 @@ interface Game {
   location: string;
   registered_count: number;
   has_teams: boolean;
+}
+
+interface Player {
+  id: number;
+  name: string;
+  phone: string;
+  position: string;
 }
 
 interface Registration {
@@ -37,12 +44,14 @@ export default function SupplementScreen() {
   const router = useSafeRouter();
   const [games, setGames] = useState<Game[]>([]);
   const [selectedGame, setSelectedGame] = useState<Game | null>(null);
+  const [allPlayers, setAllPlayers] = useState<Player[]>([]);
   const [registrations, setRegistrations] = useState<Registration[]>([]);
   const [unassigned, setUnassigned] = useState<PlayerAssignment[]>([]);
   const [teamA, setTeamA] = useState<PlayerAssignment[]>([]);
   const [teamB, setTeamB] = useState<PlayerAssignment[]>([]);
   const [modalVisible, setModalVisible] = useState(false);
   const [scoreModalVisible, setScoreModalVisible] = useState(false);
+  const [playerPickerVisible, setPlayerPickerVisible] = useState(false);
   const [teamAScore, setTeamAScore] = useState('');
   const [teamBScore, setTeamBScore] = useState('');
   const [refreshing, setRefreshing] = useState(false);
@@ -78,15 +87,29 @@ export default function SupplementScreen() {
       const regs = await getGameRegistrations(game.id);
       setRegistrations(regs);
       
-      // 初始化所有球员为未分配状态
-      const initialUnassigned = regs.map((r: Registration) => ({
-        player_id: r.player_id,
-        player_name: r.player_name,
-        position: r.position,
-        goals: '',
-        assists: '',
-      }));
-      setUnassigned(initialUnassigned);
+      if (regs.length > 0) {
+        // 有报名球员，使用报名列表
+        const initialUnassigned = regs.map((r: Registration) => ({
+          player_id: r.player_id,
+          player_name: r.player_name,
+          position: r.position,
+          goals: '',
+          assists: '',
+        }));
+        setUnassigned(initialUnassigned);
+      } else {
+        // 没有报名球员，从全局球员列表获取
+        const allPlayers = await getPlayers();
+        const initialUnassigned = allPlayers.map((p: Player) => ({
+          player_id: p.id,
+          player_name: p.name,
+          position: p.position || '中场',
+          goals: '',
+          assists: '',
+        }));
+        setUnassigned(initialUnassigned);
+        setAllPlayers(allPlayers);
+      }
       setTeamA([]);
       setTeamB([]);
       
@@ -95,6 +118,40 @@ export default function SupplementScreen() {
       console.error('Failed to fetch registrations:', error);
       Alert.alert('错误', '获取参赛球员失败');
     }
+  };
+
+  // 打开球员选择器
+  const openPlayerPicker = async () => {
+    try {
+      const players = await getPlayers();
+      setAllPlayers(players);
+      setPlayerPickerVisible(true);
+    } catch (error) {
+      console.error('Failed to fetch players:', error);
+      Alert.alert('错误', '获取球员列表失败');
+    }
+  };
+
+  // 添加选中的球员到未分配列表
+  const handleAddPlayers = (selectedPlayerIds: number[]) => {
+    const newPlayers = allPlayers
+      .filter(p => selectedPlayerIds.includes(p.id))
+      .map(p => ({
+        player_id: p.id,
+        player_name: p.name,
+        position: p.position || '中场',
+        goals: '',
+        assists: '',
+      }));
+    
+    // 合并到未分配列表（避免重复）
+    setUnassigned(prev => {
+      const existingIds = new Set(prev.map(p => p.player_id));
+      const uniqueNewPlayers = newPlayers.filter(p => !existingIds.has(p.player_id));
+      return [...prev, ...uniqueNewPlayers];
+    });
+    
+    setPlayerPickerVisible(false);
   };
 
   const movePlayerToTeam = (player: PlayerAssignment, from: 'unassigned' | 'A' | 'B', to: 'unassigned' | 'A' | 'B') => {
@@ -425,12 +482,21 @@ export default function SupplementScreen() {
             {/* Unassigned Players */}
             <View className="mt-4">
               <View className="bg-gray-100 rounded-xl p-3 mb-3">
-                <View className="flex-row items-center justify-center">
-                  <FontAwesome6 name="users" size={14} color="#6B7280" />
-                  <Text className="text-gray-600 font-medium ml-2">待分配球员</Text>
-                  <View className="ml-2 bg-gray-200 px-2 py-0.5 rounded-full">
-                    <Text className="text-gray-600 text-xs">{unassigned.length}人</Text>
+                <View className="flex-row items-center justify-between">
+                  <View className="flex-row items-center">
+                    <FontAwesome6 name="users" size={14} color="#6B7280" />
+                    <Text className="text-gray-600 font-medium ml-2">待分配球员</Text>
+                    <View className="ml-2 bg-gray-200 px-2 py-0.5 rounded-full">
+                      <Text className="text-gray-600 text-xs">{unassigned.length}人</Text>
+                    </View>
                   </View>
+                  <TouchableOpacity
+                    className="bg-emerald-100 px-3 py-1.5 rounded-lg flex-row items-center"
+                    onPress={openPlayerPicker}
+                  >
+                    <FontAwesome6 name="plus" size={12} color="#059669" />
+                    <Text className="text-emerald-700 text-xs font-medium ml-1">添加球员</Text>
+                  </TouchableOpacity>
                 </View>
               </View>
 
@@ -484,6 +550,72 @@ export default function SupplementScreen() {
               >
                 <Text className="text-white font-bold">保存分组</Text>
               </TouchableOpacity>
+            )}
+          </ScrollView>
+        </View>
+      </Modal>
+
+      {/* Player Picker Modal */}
+      <Modal
+        visible={playerPickerVisible}
+        animationType="slide"
+        presentationStyle="pageSheet"
+        onRequestClose={() => setPlayerPickerVisible(false)}
+      >
+        <View className="flex-1 bg-gray-50">
+          <View className="bg-white px-5 py-4 border-b border-gray-200">
+            <View className="flex-row items-center justify-between">
+              <TouchableOpacity onPress={() => setPlayerPickerVisible(false)}>
+                <FontAwesome6 name="xmark" size={20} color="#374151" />
+              </TouchableOpacity>
+              <Text className="text-lg font-bold text-gray-900">选择球员</Text>
+              <View className="w-6" />
+            </View>
+          </View>
+          
+          <ScrollView className="flex-1 p-4">
+            {allPlayers.length === 0 ? (
+              <View className="py-12 items-center">
+                <FontAwesome6 name="users-slash" size={48} color="#D1D5DB" />
+                <Text className="text-gray-400 mt-4">暂无球员</Text>
+                <Text className="text-gray-400 text-sm mt-1">请先在「我的」页面添加球员</Text>
+              </View>
+            ) : (
+              allPlayers.map((player) => (
+                <TouchableOpacity
+                  key={player.id}
+                  className="bg-white rounded-xl p-4 mb-3 shadow-sm flex-row items-center"
+                  onPress={() => {
+                    // 检查是否已添加
+                    const isAdded = unassigned.some(p => p.player_id === player.id) ||
+                                   teamA.some(p => p.player_id === player.id) ||
+                                   teamB.some(p => p.player_id === player.id);
+                    
+                    if (!isAdded) {
+                      const newPlayer: PlayerAssignment = {
+                        player_id: player.id,
+                        player_name: player.name,
+                        position: player.position || '中场',
+                        goals: '',
+                        assists: '',
+                      };
+                      setUnassigned(prev => [...prev, newPlayer]);
+                      setPlayerPickerVisible(false);
+                    } else {
+                      Alert.alert('提示', '该球员已在阵容中');
+                    }
+                  }}
+                >
+                  <View className="w-12 h-12 bg-emerald-100 rounded-full items-center justify-center">
+                    <Text className="text-emerald-700 font-bold text-lg">{player.name[0]}</Text>
+                  </View>
+                  <View className="flex-1 ml-3">
+                    <Text className="text-gray-900 font-medium">{player.name}</Text>
+                    <Text className="text-gray-500 text-sm mt-1">{player.position || '中场'}</Text>
+                  </View>
+                  <FontAwesome6 name="circle-plus" size={24} color="#059669" />
+                </TouchableOpacity>
+              ))
             )}
           </ScrollView>
         </View>
