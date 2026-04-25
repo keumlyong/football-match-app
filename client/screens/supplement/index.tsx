@@ -331,85 +331,95 @@ export default function SupplementScreen() {
 
   const renderPlayerCard = (player: PlayerAssignment, sourceTeam: 'A' | 'B' | 'U', showStats: boolean = false, enableStats: boolean = false) => (
     <View key={`${sourceTeam}-${player.player_id}`} className="bg-white rounded-xl p-3 mb-2 shadow-sm">
-      <View className="flex-row items-center justify-between">
-        <View className="flex-row items-center flex-1">
-          <View className={`w-10 h-10 rounded-full items-center justify-center ${sourceTeam === 'A' ? 'bg-red-100' : sourceTeam === 'B' ? 'bg-blue-100' : 'bg-gray-100'}`}>
-            <Text className={`font-bold text-base ${sourceTeam === 'A' ? 'text-red-700' : sourceTeam === 'B' ? 'text-blue-700' : 'text-gray-700'}`}>
-              {player.player_name?.[0]}
-            </Text>
-          </View>
-          <View className="ml-3 flex-1">
-            <View className="flex-row items-center flex-wrap">
-              <Text className="text-gray-900 text-sm font-medium" numberOfLines={1}>{player.player_name}</Text>
-              {player.is_captain && (
-                <View className="bg-amber-500 px-1.5 py-0.5 rounded ml-2">
-                  <Text className="text-white text-xs font-bold">C</Text>
-                </View>
-              )}
-            </View>
-            <Text className={`text-xs ${getPositionColor(player.position)} px-1.5 py-0.5 rounded w-fit mt-1`}>{player.position}</Text>
-          </View>
+      {/* 第一行：头像 + 名字 + 位置 + 队长 */}
+      <View className="flex-row items-center">
+        <View className={`w-10 h-10 rounded-full items-center justify-center ${sourceTeam === 'A' ? 'bg-red-100' : sourceTeam === 'B' ? 'bg-blue-100' : 'bg-gray-100'}`}>
+          <Text className={`font-bold text-base ${sourceTeam === 'A' ? 'text-red-700' : sourceTeam === 'B' ? 'text-blue-700' : 'text-gray-700'}`}>
+            {player.player_name?.[0]}
+          </Text>
         </View>
+        <View className="ml-3 flex-row items-center flex-1">
+          <Text className="text-gray-900 text-sm font-medium" numberOfLines={1}>{player.player_name}</Text>
+          <Text className={`text-xs ${getPositionColor(player.position)} px-1.5 py-0.5 rounded ml-2`}>{player.position}</Text>
+          {player.is_captain && (
+            <View className="bg-amber-500 px-1.5 py-0.5 rounded ml-2">
+              <Text className="text-white text-xs font-bold">队长</Text>
+            </View>
+          )}
+        </View>
+      </View>
+
+      {/* 第二行：操作按钮 */}
+      <View className="flex-row justify-end mt-2">
+        {sourceTeam === 'U' && (
+          <>
+            <TouchableOpacity 
+              className="w-12 h-8 bg-red-100 rounded-lg items-center justify-center mr-1"
+              onPress={() => movePlayerToTeam(player, sourceTeam, 'A')}
+            >
+              <Text className="text-red-600 text-xs font-medium">转红队</Text>
+            </TouchableOpacity>
+            <TouchableOpacity 
+              className="w-12 h-8 bg-blue-100 rounded-lg items-center justify-center"
+              onPress={() => movePlayerToTeam(player, sourceTeam, 'B')}
+            >
+              <Text className="text-blue-600 text-xs font-medium">转蓝队</Text>
+            </TouchableOpacity>
+          </>
+        )}
+        {sourceTeam === 'A' && (
+          <>
+            <TouchableOpacity 
+              className="w-12 h-8 bg-gray-100 rounded-lg items-center justify-center mr-1"
+              onPress={() => movePlayerToTeam(player, sourceTeam, 'U')}
+            >
+              <Text className="text-gray-600 text-xs font-medium">退出</Text>
+            </TouchableOpacity>
+            <TouchableOpacity 
+              className={`w-12 h-8 rounded-lg items-center justify-center ${player.is_captain ? 'bg-amber-500' : 'bg-amber-100'}`}
+              onPress={() => toggleCaptain(sourceTeam, player.player_id)}
+            >
+              <Text className={`text-xs font-medium ${player.is_captain ? 'text-white' : 'text-amber-600'}`}>{player.is_captain ? '取消队长' : '设为队长'}</Text>
+            </TouchableOpacity>
+          </>
+        )}
+        {sourceTeam === 'B' && (
+          <>
+            <TouchableOpacity 
+              className="w-12 h-8 bg-gray-100 rounded-lg items-center justify-center mr-1"
+              onPress={() => movePlayerToTeam(player, sourceTeam, 'U')}
+            >
+              <Text className="text-gray-600 text-xs font-medium">退出</Text>
+            </TouchableOpacity>
+            <TouchableOpacity 
+              className={`w-12 h-8 rounded-lg items-center justify-center ${player.is_captain ? 'bg-amber-500' : 'bg-amber-100'}`}
+              onPress={() => toggleCaptain(sourceTeam, player.player_id)}
+            >
+              <Text className={`text-xs font-medium ${player.is_captain ? 'text-white' : 'text-amber-600'}`}>{player.is_captain ? '取消队长' : '设为队长'}</Text>
+            </TouchableOpacity>
+          </>
+        )}
         
-        {showStats && enableStats ? (
-          <View className="flex-row items-center">
-            <View className="flex-row items-center mr-2">
-              <FontAwesome6 name="futbol" size={12} color="#F59E0B" />
-              <TextInput
-                className="w-10 h-8 bg-gray-100 rounded text-center text-sm mx-1"
-                keyboardType="number-pad"
-                value={player.goals}
-                onChangeText={(v) => handleInputChange(sourceTeam, player.player_id, 'goals', v)}
-                placeholder="0"
-                placeholderTextColor="#9CA3AF"
-              />
-            </View>
-            <View className="flex-row items-center">
-              <FontAwesome6 name="people-arrows" size={12} color="#2563EB" />
-              <TextInput
-                className="w-10 h-8 bg-gray-100 rounded text-center text-sm mx-1"
-                keyboardType="number-pad"
-                value={player.assists}
-                onChangeText={(v) => handleInputChange(sourceTeam, player.player_id, 'assists', v)}
-                placeholder="0"
-                placeholderTextColor="#9CA3AF"
-              />
-            </View>
-          </View>
-        ) : (
-          <View className="flex-row">
-            {sourceTeam !== 'A' && (
-              <TouchableOpacity 
-                className="w-8 h-8 bg-red-100 rounded-lg items-center justify-center mr-1"
-                onPress={() => movePlayerToTeam(player, sourceTeam, 'A')}
-              >
-                <FontAwesome6 name="chevron-left" size={14} color="#DC2626" />
-              </TouchableOpacity>
-            )}
-            {sourceTeam !== 'B' && (
-              <TouchableOpacity 
-                className="w-8 h-8 bg-blue-100 rounded-lg items-center justify-center"
-                onPress={() => movePlayerToTeam(player, sourceTeam, 'B')}
-              >
-                <FontAwesome6 name="chevron-right" size={14} color="#2563EB" />
-              </TouchableOpacity>
-            )}
-            {sourceTeam !== 'U' && (
-              <TouchableOpacity 
-                className="w-8 h-8 bg-gray-100 rounded-lg items-center justify-center ml-1"
-                onPress={() => movePlayerToTeam(player, sourceTeam, 'U')}
-              >
-                <FontAwesome6 name="ban" size={14} color="#6B7280" />
-              </TouchableOpacity>
-            )}
-            {sourceTeam !== 'U' && (
-              <TouchableOpacity 
-                className={`w-8 h-8 rounded-lg items-center justify-center ml-1 ${player.is_captain ? 'bg-amber-500' : 'bg-amber-100'}`}
-                onPress={() => toggleCaptain(sourceTeam, player.player_id)}
-              >
-                <Text className={`font-bold text-sm ${player.is_captain ? 'text-white' : 'text-amber-600'}`}>C</Text>
-              </TouchableOpacity>
-            )}
+        {showStats && enableStats && (
+          <View className="flex-row items-center ml-2">
+            <FontAwesome6 name="futbol" size={12} color="#F59E0B" />
+            <TextInput
+              className="w-10 h-8 bg-gray-100 rounded text-center text-sm mx-1"
+              keyboardType="number-pad"
+              value={player.goals}
+              onChangeText={(v) => handleInputChange(sourceTeam, player.player_id, 'goals', v)}
+              placeholder="0"
+              placeholderTextColor="#9CA3AF"
+            />
+            <FontAwesome6 name="people-arrows" size={12} color="#2563EB" />
+            <TextInput
+              className="w-10 h-8 bg-gray-100 rounded text-center text-sm mx-1"
+              keyboardType="number-pad"
+              value={player.assists}
+              onChangeText={(v) => handleInputChange(sourceTeam, player.player_id, 'assists', v)}
+              placeholder="0"
+              placeholderTextColor="#9CA3AF"
+            />
           </View>
         )}
       </View>
