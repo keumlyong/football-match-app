@@ -708,9 +708,57 @@ app.get('/api/v1/stats/top-assists', (req, res) => {
 });
 
 app.get('/api/v1/stats/top-points', (req, res) => {
-  const topPoints = [...players]
-    .sort((a, b) => (b.total_points || 0) - (a.total_points || 0))
-    .slice(0, 10);
+  // 计算每个球员的详细统计
+  const playerStats: Record<number, {
+    wins: number;
+    draws: number;
+    losses: number;
+    goals_for: number;
+    goals_against: number;
+  }> = {};
+
+  // 初始化所有球员的统计
+  players.forEach(p => {
+    playerStats[p.id] = { wins: 0, draws: 0, losses: 0, goals_for: 0, goals_against: 0 };
+  });
+
+  // 从已完成比赛计算胜负平
+  games.filter(g => g.status === 'finished' && g.has_record).forEach(game => {
+    const scoreA = game.team_a_score || 0;
+    const scoreB = game.team_b_score || 0;
+
+    // 获取两队球员
+    const teamAPlayers: number[] = teams.find(t => t.game_id === game.id && t.team === 'A')?.player_ids || [];
+    const teamBPlayers: number[] = teams.find(t => t.game_id === game.id && t.team === 'B')?.player_ids || [];
+
+    // 根据比赛结果更新球员统计
+    teamAPlayers.forEach(pid => {
+      if (playerStats[pid]) {
+        if (scoreA > scoreB) playerStats[pid].wins++;
+        else if (scoreA === scoreB) playerStats[pid].draws++;
+        else playerStats[pid].losses++;
+        playerStats[pid].goals_for += scoreA;
+        playerStats[pid].goals_against += scoreB;
+      }
+    });
+
+    teamBPlayers.forEach(pid => {
+      if (playerStats[pid]) {
+        if (scoreB > scoreA) playerStats[pid].wins++;
+        else if (scoreA === scoreB) playerStats[pid].draws++;
+        else playerStats[pid].losses++;
+        playerStats[pid].goals_for += scoreB;
+        playerStats[pid].goals_against += scoreA;
+      }
+    });
+  });
+
+  // 合并统计到球员数据
+  const topPoints = players.map(p => ({
+    ...p,
+    ...playerStats[p.id]
+  })).sort((a, b) => (b.total_points || 0) - (a.total_points || 0)).slice(0, 10);
+
   res.json(topPoints);
 });
 
