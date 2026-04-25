@@ -82,17 +82,31 @@ export async function autoGroup(gameId: number) {
   return response.json();
 }
 
-export async function createGroups(gameId: number, teamA: number[], teamB: number[]) {
+export async function createGroups(gameId: number, teamA: number[], teamB: number[], teamACaptain?: number, teamBCaptain?: number) {
   const response = await fetch(`${API_BASE}/api/v1/games/${gameId}/groups`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ team_a_players: teamA, team_b_players: teamB }),
+    body: JSON.stringify({ 
+      team_a_players: teamA, 
+      team_b_players: teamB,
+      team_a_captain: teamACaptain,
+      team_b_captain: teamBCaptain
+    }),
   });
   return response.json();
 }
 
 export async function getGameTeams(gameId: number) {
   const response = await fetch(`${API_BASE}/api/v1/games/${gameId}/teams`);
+  return response.json();
+}
+
+export async function setCaptain(gameId: number, teamName: string, captainId: number) {
+  const response = await fetch(`${API_BASE}/api/v1/games/${gameId}/teams/${teamName}/captain`, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ captain_id: captainId }),
+  });
   return response.json();
 }
 
@@ -106,6 +120,16 @@ export async function recordScore(gameId: number, teamAScore: number, teamBScore
   return response.json();
 }
 
+export async function getGameScores(gameId: number) {
+  const response = await fetch(`${API_BASE}/api/v1/games/${gameId}/scores`);
+  return response.json();
+}
+
+export async function getGamePointsDetail(gameId: number) {
+  const response = await fetch(`${API_BASE}/api/v1/games/${gameId}/points-detail`);
+  return response.json();
+}
+
 // 统计相关
 export async function getTopScorers() {
   const response = await fetch(`${API_BASE}/api/v1/stats/top-scorers`);
@@ -114,5 +138,10 @@ export async function getTopScorers() {
 
 export async function getPlayerStats() {
   const response = await fetch(`${API_BASE}/api/v1/stats/players`);
+  return response.json();
+}
+
+export async function getTopPoints() {
+  const response = await fetch(`${API_BASE}/api/v1/stats/top-points`);
   return response.json();
 }

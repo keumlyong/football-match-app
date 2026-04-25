@@ -4,7 +4,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useFocusEffect } from 'expo-router';
 import { FontAwesome6 } from '@expo/vector-icons';
 import { Screen } from '@/components/Screen';
-import { getPlayers, getTopScorers, createPlayer, getPlayerStats } from '@/utils/api';
+import { getPlayers, getTopScorers, createPlayer, getPlayerStats, getTopPoints } from '@/utils/api';
 
 interface Player {
   id: number;
@@ -13,29 +13,36 @@ interface Player {
   position: string;
   total_games: number;
   total_goals: number;
+  total_points: number;
   games_played?: number;
 }
+
+type TabType = 'points' | 'scorers' | 'players';
 
 export default function ProfileScreen() {
   const insets = useSafeAreaInsets();
   const [players, setPlayers] = useState<Player[]>([]);
   const [topScorers, setTopScorers] = useState<Player[]>([]);
+  const [topPoints, setTopPoints] = useState<Player[]>([]);
   const [modalVisible, setModalVisible] = useState(false);
   const [newPlayerName, setNewPlayerName] = useState('');
   const [newPlayerPhone, setNewPlayerPhone] = useState('');
   const [newPlayerPosition, setNewPlayerPosition] = useState('中场');
+  const [activeTab, setActiveTab] = useState<TabType>('points');
   const [refreshing, setRefreshing] = useState(false);
 
   const positions = ['前锋', '中场', '后卫', '守门员'];
 
   const fetchData = async () => {
     try {
-      const [playersData, scorersData] = await Promise.all([
+      const [playersData, scorersData, pointsData] = await Promise.all([
         getPlayerStats(),
         getTopScorers(),
+        getTopPoints(),
       ]);
       setPlayers(playersData);
       setTopScorers(scorersData);
+      setTopPoints(pointsData);
     } catch (error) {
       console.error('Failed to fetch data:', error);
     }
@@ -89,11 +96,141 @@ export default function ProfileScreen() {
 
   const getPositionIcon = (position: string) => {
     switch (position) {
-      case '前锋': return 'football';
+      case '前锋': return 'futbol';
       case '中场': return 'circle';
       case '后卫': return 'shield';
       case '守门员': return 'hand';
       default: return 'user';
+    }
+  };
+
+  const getMedalColor = (index: number) => {
+    switch (index) {
+      case 0: return 'bg-yellow-100 text-yellow-600';
+      case 1: return 'bg-gray-200 text-gray-500';
+      case 2: return 'bg-orange-100 text-orange-600';
+      default: return 'bg-gray-100 text-gray-400';
+    }
+  };
+
+  const getPointsBadge = (points: number) => {
+    if (points >= 50) return 'bg-purple-100 text-purple-700';
+    if (points >= 30) return 'bg-emerald-100 text-emerald-700';
+    if (points >= 10) return 'bg-blue-100 text-blue-700';
+    return 'bg-gray-100 text-gray-600';
+  };
+
+  const renderTabContent = () => {
+    switch (activeTab) {
+      case 'points':
+        return (
+          <View className="bg-white rounded-2xl overflow-hidden shadow-sm">
+            {topPoints.map((player, index) => (
+              <View
+                key={player.id}
+                className="flex-row items-center p-4 border-b border-gray-100 last:border-0"
+              >
+                <View className={`w-8 h-8 rounded-full items-center justify-center mr-3 ${getMedalColor(index)}`}>
+                  <Text className="font-bold text-sm">
+                    {index + 1}
+                  </Text>
+                </View>
+                <View className="w-10 h-10 bg-emerald-100 rounded-full items-center justify-center mr-3">
+                  <Text className="text-emerald-700 font-bold">{player.name?.[0]}</Text>
+                </View>
+                <View className="flex-1">
+                  <View className="flex-row items-center">
+                    <Text className="text-gray-900 font-medium">{player.name}</Text>
+                    <View className={`px-1.5 py-0.5 rounded ml-2 ${getPositionColor(player.position)}`}>
+                      <Text className="text-xs">{player.position}</Text>
+                    </View>
+                  </View>
+                  <Text className="text-gray-400 text-xs mt-0.5">
+                    出场{player.total_games}场 · 进{player.total_goals}球
+                  </Text>
+                </View>
+                <View className={`px-3 py-1.5 rounded-full ${getPointsBadge(player.total_points || 0)}`}>
+                  <Text className="font-bold">{player.total_points || 0}分</Text>
+                </View>
+              </View>
+            ))}
+          </View>
+        );
+
+      case 'scorers':
+        return (
+          <View className="bg-white rounded-2xl overflow-hidden shadow-sm">
+            {topScorers.map((player, index) => (
+              <View
+                key={player.id}
+                className="flex-row items-center p-4 border-b border-gray-100 last:border-0"
+              >
+                <View className={`w-8 h-8 rounded-full items-center justify-center mr-3 ${getMedalColor(index)}`}>
+                  <Text className="font-bold text-sm">
+                    {index + 1}
+                  </Text>
+                </View>
+                <View className="w-10 h-10 bg-emerald-100 rounded-full items-center justify-center mr-3">
+                  <Text className="text-emerald-700 font-bold">{player.name?.[0]}</Text>
+                </View>
+                <View className="flex-1">
+                  <View className="flex-row items-center">
+                    <Text className="text-gray-900 font-medium">{player.name}</Text>
+                    <View className={`px-1.5 py-0.5 rounded ml-2 ${getPositionColor(player.position)}`}>
+                      <Text className="text-xs">{player.position}</Text>
+                    </View>
+                  </View>
+                  <Text className="text-gray-400 text-xs mt-0.5">
+                    出场{player.total_games}场 · {player.total_points || 0}分
+                  </Text>
+                </View>
+                <View className="flex-row items-center">
+                  <FontAwesome6 name="futbol" size={16} color="#F59E0B" />
+                  <Text className="text-gray-900 font-bold text-lg ml-1">{player.total_goals}</Text>
+                </View>
+              </View>
+            ))}
+          </View>
+        );
+
+      case 'players':
+        return (
+          <View className="bg-white rounded-2xl overflow-hidden shadow-sm">
+            {players.map((player, index) => (
+              <View
+                key={player.id}
+                className="flex-row items-center p-4 border-b border-gray-100 last:border-0"
+              >
+                <View className={`w-8 h-8 rounded-full items-center justify-center mr-3 ${index < 3 ? 'bg-emerald-100' : 'bg-gray-100'}`}>
+                  <Text className={`font-bold ${index < 3 ? 'text-emerald-700' : 'text-gray-500'}`}>
+                    {index + 1}
+                  </Text>
+                </View>
+                <View className="w-10 h-10 bg-emerald-100 rounded-full items-center justify-center mr-3">
+                  <Text className="text-emerald-700 font-bold">{player.name?.[0]}</Text>
+                </View>
+                <View className="flex-1">
+                  <Text className="text-gray-900 font-medium">{player.name}</Text>
+                  <View className="flex-row items-center mt-1">
+                    <FontAwesome6 name={getPositionIcon(player.position) as any} size={10} color="#9CA3AF" />
+                    <Text className={`text-xs ${getPositionColor(player.position)} px-1.5 py-0.5 rounded ml-1`}>{player.position}</Text>
+                  </View>
+                </View>
+                <View className="items-end mr-4">
+                  <Text className="text-gray-900 font-bold">{player.total_games}</Text>
+                  <Text className="text-gray-400 text-xs">出场</Text>
+                </View>
+                <View className="items-end">
+                  <View className="flex-row items-center">
+                    <FontAwesome6 name="futbol" size={12} color="#F59E0B" />
+                    <Text className="text-gray-900 font-bold ml-1">{player.total_goals}</Text>
+                  </View>
+                  <Text className="text-gray-400 text-xs">进球</Text>
+                </View>
+              </View>
+            ))}
+          </View>
+        );
     }
   };
 
@@ -123,93 +260,39 @@ export default function ProfileScreen() {
           </TouchableOpacity>
         </View>
 
-        {/* Top Scorers */}
+        {/* Tabs */}
         <View className="px-5 mt-6">
-          <View className="flex-row items-center justify-between mb-3">
-            <Text className="text-lg font-bold text-gray-900">射手榜</Text>
-            <FontAwesome6 name="trophy" size={18} color="#F59E0B" />
-          </View>
-          <View className="bg-white rounded-2xl p-4 shadow-sm">
-            {topScorers.slice(0, 5).map((player, index) => (
-              <View
-                key={player.id}
-                className="flex-row items-center py-3 border-b border-gray-100 last:border-0"
-              >
-                <View className={`w-8 h-8 rounded-full items-center justify-center mr-3 ${
-                  index === 0 ? 'bg-yellow-100' : index === 1 ? 'bg-gray-200' : index === 2 ? 'bg-orange-100' : 'bg-gray-100'
-                }`}>
-                  <Text className={`font-bold ${
-                    index === 0 ? 'text-yellow-600' : index === 1 ? 'text-gray-600' : index === 2 ? 'text-orange-600' : 'text-gray-500'
-                  }`}>
-                    {index + 1}
-                  </Text>
-                </View>
-                <View className="w-10 h-10 bg-emerald-100 rounded-full items-center justify-center mr-3">
-                  <Text className="text-emerald-700 font-bold">{player.name?.[0]}</Text>
-                </View>
-                <View className="flex-1">
-                  <Text className="text-gray-900 font-medium">{player.name}</Text>
-                  <Text className={`text-xs ${getPositionColor(player.position)} px-1.5 py-0.5 rounded w-fit`}>{player.position}</Text>
-                </View>
-                <View className="items-end">
-                  <View className="flex-row items-center">
-                    <FontAwesome6 name="futbol" size={14} color="#F59E0B" />
-                    <Text className="text-gray-900 font-bold ml-1">{player.total_goals}</Text>
-                  </View>
-                  <Text className="text-gray-400 text-xs">进球</Text>
-                </View>
-              </View>
-            ))}
+          <View className="flex-row bg-gray-100 rounded-xl p-1">
+            <TouchableOpacity
+              className={`flex-1 py-2.5 rounded-lg ${activeTab === 'points' ? 'bg-emerald-600' : ''}`}
+              onPress={() => setActiveTab('points')}
+            >
+              <Text className={`text-center font-medium ${activeTab === 'points' ? 'text-white' : 'text-gray-600'}`}>
+                积分榜
+              </Text>
+            </TouchableOpacity>
+            <TouchableOpacity
+              className={`flex-1 py-2.5 rounded-lg ${activeTab === 'scorers' ? 'bg-emerald-600' : ''}`}
+              onPress={() => setActiveTab('scorers')}
+            >
+              <Text className={`text-center font-medium ${activeTab === 'scorers' ? 'text-white' : 'text-gray-600'}`}>
+                射手榜
+              </Text>
+            </TouchableOpacity>
+            <TouchableOpacity
+              className={`flex-1 py-2.5 rounded-lg ${activeTab === 'players' ? 'bg-emerald-600' : ''}`}
+              onPress={() => setActiveTab('players')}
+            >
+              <Text className={`text-center font-medium ${activeTab === 'players' ? 'text-white' : 'text-gray-600'}`}>
+                球员列表
+              </Text>
+            </TouchableOpacity>
           </View>
         </View>
 
-        {/* All Players */}
-        <View className="px-5 mt-6">
-          <View className="flex-row items-center justify-between mb-3">
-            <Text className="text-lg font-bold text-gray-900">所有球员</Text>
-            <View className="bg-emerald-100 px-2 py-1 rounded-full">
-              <Text className="text-emerald-700 text-xs font-medium">{players.length}人</Text>
-            </View>
-          </View>
-          <View className="bg-white rounded-2xl overflow-hidden shadow-sm">
-            {players.map((player, index) => (
-              <View
-                key={player.id}
-                className="flex-row items-center p-4 border-b border-gray-100 last:border-0"
-              >
-                <View className={`w-8 h-8 rounded-full items-center justify-center mr-3 ${
-                  index < 3 ? 'bg-emerald-100' : 'bg-gray-100'
-                }`}>
-                  <Text className={`font-bold ${
-                    index < 3 ? 'text-emerald-700' : 'text-gray-500'
-                  }`}>
-                    {index + 1}
-                  </Text>
-                </View>
-                <View className="w-10 h-10 bg-emerald-100 rounded-full items-center justify-center mr-3">
-                  <Text className="text-emerald-700 font-bold">{player.name?.[0]}</Text>
-                </View>
-                <View className="flex-1">
-                  <Text className="text-gray-900 font-medium">{player.name}</Text>
-                  <View className="flex-row items-center mt-1">
-                    <FontAwesome6 name={getPositionIcon(player.position) as any} size={10} color="#9CA3AF" />
-                    <Text className={`text-xs ${getPositionColor(player.position)} px-1.5 py-0.5 rounded ml-1`}>{player.position}</Text>
-                  </View>
-                </View>
-                <View className="items-end mr-4">
-                  <Text className="text-gray-900 font-bold">{player.games_played || player.total_games}</Text>
-                  <Text className="text-gray-400 text-xs">出场</Text>
-                </View>
-                <View className="items-end">
-                  <View className="flex-row items-center">
-                    <FontAwesome6 name="futbol" size={12} color="#F59E0B" />
-                    <Text className="text-gray-900 font-bold ml-1">{player.total_goals}</Text>
-                  </View>
-                  <Text className="text-gray-400 text-xs">进球</Text>
-                </View>
-              </View>
-            ))}
-          </View>
+        {/* Tab Content */}
+        <View className="px-5 mt-4">
+          {renderTabContent()}
         </View>
       </ScrollView>
 
