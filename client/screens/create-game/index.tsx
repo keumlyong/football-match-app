@@ -1,11 +1,22 @@
 import { useState } from 'react';
-import { View, Text, ScrollView, TouchableOpacity, TextInput, Alert, Platform, Modal, TouchableWithoutFeedback } from 'react-native';
+import { View, Text, ScrollView, TouchableOpacity, TextInput, Alert, Modal, TouchableWithoutFeedback } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import DateTimePicker, { DateTimePickerEvent } from '@react-native-community/datetimepicker';
 import { FontAwesome6 } from '@expo/vector-icons';
 import { Screen } from '@/components/Screen';
 import { useSafeRouter } from '@/hooks/useSafeRouter';
 import { createGame } from '@/utils/api';
+
+// 生成日期选项（未来30天）
+const generateDateOptions = () => {
+  const dates = [];
+  const today = new Date();
+  for (let i = 1; i <= 30; i++) {
+    const date = new Date(today);
+    date.setDate(date.getDate() + i);
+    dates.push(date);
+  }
+  return dates;
+};
 
 // 30分钟为单位的时间选项
 const TIME_OPTIONS = [
@@ -16,6 +27,8 @@ const TIME_OPTIONS = [
   '22:00', '22:30', '23:00', '23:30'
 ];
 
+const DATE_OPTIONS = generateDateOptions();
+
 export default function CreateGameScreen() {
   const insets = useSafeAreaInsets();
   const router = useSafeRouter();
@@ -23,8 +36,8 @@ export default function CreateGameScreen() {
   const [location, setLocation] = useState('');
   const [totalSlots, setTotalSlots] = useState('22');
   
-  // 日期时间状态
-  const [gameDate, setGameDate] = useState(new Date());
+  // 默认选择明天
+  const [selectedDate, setSelectedDate] = useState(DATE_OPTIONS[0]);
   const [selectedTime, setSelectedTime] = useState('09:00');
   
   // 显示选择器状态
@@ -45,7 +58,7 @@ export default function CreateGameScreen() {
 
     // 组合日期和时间
     const [hours, minutes] = selectedTime.split(':');
-    const gameDateTime = new Date(gameDate);
+    const gameDateTime = new Date(selectedDate);
     gameDateTime.setHours(parseInt(hours), parseInt(minutes), 0, 0);
 
     setLoading(true);
@@ -68,26 +81,10 @@ export default function CreateGameScreen() {
   };
 
   const formatDate = (date: Date) => {
-    const year = date.getFullYear();
     const month = (date.getMonth() + 1).toString().padStart(2, '0');
     const day = date.getDate().toString().padStart(2, '0');
-    return `${year}-${month}-${day}`;
-  };
-
-  const onDateChange = (event: DateTimePickerEvent, selectedDate?: Date) => {
-    if (Platform.OS === 'android') {
-      setShowDatePicker(false);
-    }
-    if (selectedDate) {
-      setGameDate(selectedDate);
-    }
-  };
-
-  // 获取明天的日期（默认选择明天）
-  const getDefaultDate = () => {
-    const tomorrow = new Date();
-    tomorrow.setDate(tomorrow.getDate() + 1);
-    return tomorrow;
+    const weekDay = ['周日', '周一', '周二', '周三', '周四', '周五', '周六'][date.getDay()];
+    return `${month}月${day}日 ${weekDay}`;
   };
 
   return (
@@ -141,14 +138,14 @@ export default function CreateGameScreen() {
             <View className="mb-5">
               <Text className="text-gray-700 font-medium mb-2">比赛日期</Text>
               <TouchableOpacity
-                className="bg-gray-100 rounded-xl px-4 py-3 flex-row items-center justify-between"
+                className="bg-gray-100 rounded-xl px-4 py-4 flex-row items-center justify-between"
                 onPress={() => setShowDatePicker(true)}
               >
                 <View className="flex-row items-center">
-                  <FontAwesome6 name="calendar" size={18} color="#6B7280" />
-                  <Text className="text-gray-900 ml-3">{formatDate(gameDate)}</Text>
+                  <FontAwesome6 name="calendar" size={20} color="#6B7280" />
+                  <Text className="text-gray-900 ml-3 text-lg">{formatDate(selectedDate)}</Text>
                 </View>
-                <FontAwesome6 name="chevron-down" size={16} color="#9CA3AF" />
+                <FontAwesome6 name="chevron-down" size={18} color="#9CA3AF" />
               </TouchableOpacity>
             </View>
 
@@ -156,14 +153,14 @@ export default function CreateGameScreen() {
             <View className="mb-5">
               <Text className="text-gray-700 font-medium mb-2">比赛时间</Text>
               <TouchableOpacity
-                className="bg-gray-100 rounded-xl px-4 py-3 flex-row items-center justify-between"
+                className="bg-gray-100 rounded-xl px-4 py-4 flex-row items-center justify-between"
                 onPress={() => setShowTimePicker(true)}
               >
                 <View className="flex-row items-center">
-                  <FontAwesome6 name="clock" size={18} color="#6B7280" />
-                  <Text className="text-gray-900 ml-3">{selectedTime}</Text>
+                  <FontAwesome6 name="clock" size={20} color="#6B7280" />
+                  <Text className="text-gray-900 ml-3 text-lg">{selectedTime}</Text>
                 </View>
-                <FontAwesome6 name="chevron-down" size={16} color="#9CA3AF" />
+                <FontAwesome6 name="chevron-down" size={18} color="#9CA3AF" />
               </TouchableOpacity>
             </View>
 
@@ -194,41 +191,57 @@ export default function CreateGameScreen() {
           </View>
         </View>
 
-        {/* Date Picker Modal (iOS) */}
-        {showDatePicker && Platform.OS === 'ios' && (
-          <View className="px-5 -mt-2">
-            <View className="bg-white rounded-2xl overflow-hidden shadow-lg">
-              <View className="flex-row justify-between items-center p-4 border-b border-gray-100">
-                <TouchableOpacity onPress={() => setShowDatePicker(false)}>
-                  <Text className="text-gray-500">取消</Text>
-                </TouchableOpacity>
-                <Text className="font-medium text-gray-900">选择日期</Text>
-                <TouchableOpacity onPress={() => setShowDatePicker(false)}>
-                  <Text className="text-emerald-600 font-medium">完成</Text>
-                </TouchableOpacity>
+        {/* Date Picker Modal */}
+        <Modal
+          visible={showDatePicker}
+          animationType="slide"
+          transparent
+          onRequestClose={() => setShowDatePicker(false)}
+        >
+          <TouchableWithoutFeedback onPress={() => setShowDatePicker(false)}>
+            <View className="flex-1 bg-black/50 justify-end">
+              <View className="bg-white rounded-t-3xl" onStartShouldSetResponder={() => true}>
+                <View className="flex-row justify-between items-center p-4 border-b border-gray-100">
+                  <TouchableOpacity onPress={() => setShowDatePicker(false)}>
+                    <Text className="text-gray-500">取消</Text>
+                  </TouchableOpacity>
+                  <Text className="font-medium text-gray-900">选择日期</Text>
+                  <TouchableOpacity onPress={() => setShowDatePicker(false)}>
+                    <Text className="text-emerald-600 font-medium">完成</Text>
+                  </TouchableOpacity>
+                </View>
+                <ScrollView className="max-h-80 p-4">
+                  <View className="flex-row flex-wrap justify-between">
+                    {DATE_OPTIONS.map((date) => (
+                      <TouchableOpacity
+                        key={date.toISOString()}
+                        className={`w-[30%] m-[1.5%] rounded-xl py-4 items-center ${
+                          selectedDate.toDateString() === date.toDateString()
+                            ? 'bg-emerald-600'
+                            : 'bg-gray-100'
+                        }`}
+                        onPress={() => {
+                          setSelectedDate(date);
+                          setShowDatePicker(false);
+                        }}
+                      >
+                        <Text 
+                          className={`font-medium text-sm ${
+                            selectedDate.toDateString() === date.toDateString()
+                              ? 'text-white'
+                              : 'text-gray-700'
+                          }`}
+                        >
+                          {formatDate(date)}
+                        </Text>
+                      </TouchableOpacity>
+                    ))}
+                  </View>
+                </ScrollView>
               </View>
-              <DateTimePicker
-                value={gameDate}
-                mode="date"
-                display="spinner"
-                onChange={onDateChange}
-                minimumDate={new Date()}
-                style={{ height: 200 }}
-              />
             </View>
-          </View>
-        )}
-
-        {/* Date Picker (Android) */}
-        {showDatePicker && Platform.OS === 'android' && (
-          <DateTimePicker
-            value={gameDate}
-            mode="date"
-            display="default"
-            onChange={onDateChange}
-            minimumDate={new Date()}
-          />
-        )}
+          </TouchableWithoutFeedback>
+        </Modal>
 
         {/* Time Picker Modal */}
         <Modal
@@ -239,7 +252,7 @@ export default function CreateGameScreen() {
         >
           <TouchableWithoutFeedback onPress={() => setShowTimePicker(false)}>
             <View className="flex-1 bg-black/50 justify-end">
-              <View className="bg-white rounded-t-3xl">
+              <View className="bg-white rounded-t-3xl" onStartShouldSetResponder={() => true}>
                 <View className="flex-row justify-between items-center p-4 border-b border-gray-100">
                   <TouchableOpacity onPress={() => setShowTimePicker(false)}>
                     <Text className="text-gray-500">取消</Text>
@@ -255,8 +268,8 @@ export default function CreateGameScreen() {
                       <TouchableOpacity
                         key={time}
                         className={`w-[30%] m-[1.5%] rounded-xl py-3 items-center ${
-                          selectedTime === time 
-                            ? 'bg-emerald-600' 
+                          selectedTime === time
+                            ? 'bg-emerald-600'
                             : 'bg-gray-100'
                         }`}
                         onPress={() => {
@@ -266,8 +279,8 @@ export default function CreateGameScreen() {
                       >
                         <Text 
                           className={`font-medium ${
-                            selectedTime === time 
-                              ? 'text-white' 
+                            selectedTime === time
+                              ? 'text-white'
                               : 'text-gray-700'
                           }`}
                         >
