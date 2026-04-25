@@ -1,11 +1,20 @@
 import { useState } from 'react';
-import { View, Text, ScrollView, TouchableOpacity, TextInput, Alert, Platform } from 'react-native';
+import { View, Text, ScrollView, TouchableOpacity, TextInput, Alert, Platform, Modal, TouchableWithoutFeedback } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import DateTimePicker, { DateTimePickerEvent } from '@react-native-community/datetimepicker';
 import { FontAwesome6 } from '@expo/vector-icons';
 import { Screen } from '@/components/Screen';
 import { useSafeRouter } from '@/hooks/useSafeRouter';
 import { createGame } from '@/utils/api';
+
+// 30分钟为单位的时间选项
+const TIME_OPTIONS = [
+  '06:00', '06:30', '07:00', '07:30', '08:00', '08:30', '09:00', '09:30',
+  '10:00', '10:30', '11:00', '11:30', '12:00', '12:30', '13:00', '13:30',
+  '14:00', '14:30', '15:00', '15:30', '16:00', '16:30', '17:00', '17:30',
+  '18:00', '18:30', '19:00', '19:30', '20:00', '20:30', '21:00', '21:30',
+  '22:00', '22:30', '23:00', '23:30'
+];
 
 export default function CreateGameScreen() {
   const insets = useSafeAreaInsets();
@@ -16,13 +25,11 @@ export default function CreateGameScreen() {
   
   // 日期时间状态
   const [gameDate, setGameDate] = useState(new Date());
-  const [startTime, setStartTime] = useState(new Date());
-  const [endTime, setEndTime] = useState(new Date());
+  const [selectedTime, setSelectedTime] = useState('09:00');
   
   // 显示选择器状态
   const [showDatePicker, setShowDatePicker] = useState(false);
-  const [showStartTimePicker, setShowStartTimePicker] = useState(false);
-  const [showEndTimePicker, setShowEndTimePicker] = useState(false);
+  const [showTimePicker, setShowTimePicker] = useState(false);
   
   const [loading, setLoading] = useState(false);
 
@@ -37,19 +44,15 @@ export default function CreateGameScreen() {
     }
 
     // 组合日期和时间
+    const [hours, minutes] = selectedTime.split(':');
     const gameDateTime = new Date(gameDate);
-    gameDateTime.setHours(startTime.getHours(), startTime.getMinutes(), 0, 0);
-    
-    // 结束时间也用同样的日期
-    const gameEndTime = new Date(gameDate);
-    gameEndTime.setHours(endTime.getHours(), endTime.getMinutes(), 0, 0);
+    gameDateTime.setHours(parseInt(hours), parseInt(minutes), 0, 0);
 
     setLoading(true);
     try {
       await createGame({
         title: title.trim(),
         game_date: gameDateTime.toISOString().replace('T', ' ').slice(0, 19),
-        end_time: gameEndTime.toISOString().replace('T', ' ').slice(0, 19),
         location: location.trim(),
         total_slots: parseInt(totalSlots) || 22,
       });
@@ -65,13 +68,10 @@ export default function CreateGameScreen() {
   };
 
   const formatDate = (date: Date) => {
-    return `${date.getFullYear()}年${date.getMonth() + 1}月${date.getDate()}日`;
-  };
-
-  const formatTime = (date: Date) => {
-    const hours = date.getHours().toString().padStart(2, '0');
-    const minutes = date.getMinutes().toString().padStart(2, '0');
-    return `${hours}:${minutes}`;
+    const year = date.getFullYear();
+    const month = (date.getMonth() + 1).toString().padStart(2, '0');
+    const day = date.getDate().toString().padStart(2, '0');
+    return `${year}-${month}-${day}`;
   };
 
   const onDateChange = (event: DateTimePickerEvent, selectedDate?: Date) => {
@@ -83,30 +83,11 @@ export default function CreateGameScreen() {
     }
   };
 
-  const onStartTimeChange = (event: DateTimePickerEvent, selectedTime?: Date) => {
-    if (Platform.OS === 'android') {
-      setShowStartTimePicker(false);
-    }
-    if (selectedTime) {
-      setStartTime(selectedTime);
-    }
-  };
-
-  const onEndTimeChange = (event: DateTimePickerEvent, selectedTime?: Date) => {
-    if (Platform.OS === 'android') {
-      setShowEndTimePicker(false);
-    }
-    if (selectedTime) {
-      setEndTime(selectedTime);
-    }
-  };
-
-  // 初始化结束时间（开始时间+1.5小时）
-  const initEndTime = () => {
-    const newEnd = new Date(startTime);
-    newEnd.setHours(newEnd.getHours() + 1);
-    newEnd.setMinutes(30);
-    setEndTime(newEnd);
+  // 获取明天的日期（默认选择明天）
+  const getDefaultDate = () => {
+    const tomorrow = new Date();
+    tomorrow.setDate(tomorrow.getDate() + 1);
+    return tomorrow;
   };
 
   return (
@@ -171,31 +152,16 @@ export default function CreateGameScreen() {
               </TouchableOpacity>
             </View>
 
-            {/* Start Time */}
+            {/* Time */}
             <View className="mb-5">
-              <Text className="text-gray-700 font-medium mb-2">开始时间</Text>
+              <Text className="text-gray-700 font-medium mb-2">比赛时间</Text>
               <TouchableOpacity
                 className="bg-gray-100 rounded-xl px-4 py-3 flex-row items-center justify-between"
-                onPress={() => setShowStartTimePicker(true)}
+                onPress={() => setShowTimePicker(true)}
               >
                 <View className="flex-row items-center">
                   <FontAwesome6 name="clock" size={18} color="#6B7280" />
-                  <Text className="text-gray-900 ml-3">{formatTime(startTime)}</Text>
-                </View>
-                <FontAwesome6 name="chevron-down" size={16} color="#9CA3AF" />
-              </TouchableOpacity>
-            </View>
-
-            {/* End Time */}
-            <View className="mb-5">
-              <Text className="text-gray-700 font-medium mb-2">结束时间</Text>
-              <TouchableOpacity
-                className="bg-gray-100 rounded-xl px-4 py-3 flex-row items-center justify-between"
-                onPress={() => setShowEndTimePicker(true)}
-              >
-                <View className="flex-row items-center">
-                  <FontAwesome6 name="clock" size={18} color="#6B7280" />
-                  <Text className="text-gray-900 ml-3">{formatTime(endTime)}</Text>
+                  <Text className="text-gray-900 ml-3">{selectedTime}</Text>
                 </View>
                 <FontAwesome6 name="chevron-down" size={16} color="#9CA3AF" />
               </TouchableOpacity>
@@ -231,14 +197,14 @@ export default function CreateGameScreen() {
         {/* Date Picker Modal (iOS) */}
         {showDatePicker && Platform.OS === 'ios' && (
           <View className="px-5 -mt-2">
-            <View className="bg-white rounded-2xl p-4 shadow-lg">
-              <View className="flex-row justify-between items-center mb-2">
+            <View className="bg-white rounded-2xl overflow-hidden shadow-lg">
+              <View className="flex-row justify-between items-center p-4 border-b border-gray-100">
                 <TouchableOpacity onPress={() => setShowDatePicker(false)}>
                   <Text className="text-gray-500">取消</Text>
                 </TouchableOpacity>
-                <Text className="font-medium">选择日期</Text>
+                <Text className="font-medium text-gray-900">选择日期</Text>
                 <TouchableOpacity onPress={() => setShowDatePicker(false)}>
-                  <Text className="text-emerald-600">完成</Text>
+                  <Text className="text-emerald-600 font-medium">完成</Text>
                 </TouchableOpacity>
               </View>
               <DateTimePicker
@@ -247,6 +213,7 @@ export default function CreateGameScreen() {
                 display="spinner"
                 onChange={onDateChange}
                 minimumDate={new Date()}
+                style={{ height: 200 }}
               />
             </View>
           </View>
@@ -263,76 +230,57 @@ export default function CreateGameScreen() {
           />
         )}
 
-        {/* Start Time Picker Modal (iOS) */}
-        {showStartTimePicker && Platform.OS === 'ios' && (
-          <View className="px-5 -mt-2">
-            <View className="bg-white rounded-2xl p-4 shadow-lg">
-              <View className="flex-row justify-between items-center mb-2">
-                <TouchableOpacity onPress={() => setShowStartTimePicker(false)}>
-                  <Text className="text-gray-500">取消</Text>
-                </TouchableOpacity>
-                <Text className="font-medium">选择开始时间</Text>
-                <TouchableOpacity 
-                  onPress={() => {
-                    initEndTime();
-                    setShowStartTimePicker(false);
-                  }}
-                >
-                  <Text className="text-emerald-600">完成</Text>
-                </TouchableOpacity>
+        {/* Time Picker Modal */}
+        <Modal
+          visible={showTimePicker}
+          animationType="slide"
+          transparent
+          onRequestClose={() => setShowTimePicker(false)}
+        >
+          <TouchableWithoutFeedback onPress={() => setShowTimePicker(false)}>
+            <View className="flex-1 bg-black/50 justify-end">
+              <View className="bg-white rounded-t-3xl">
+                <View className="flex-row justify-between items-center p-4 border-b border-gray-100">
+                  <TouchableOpacity onPress={() => setShowTimePicker(false)}>
+                    <Text className="text-gray-500">取消</Text>
+                  </TouchableOpacity>
+                  <Text className="font-medium text-gray-900">选择时间</Text>
+                  <TouchableOpacity onPress={() => setShowTimePicker(false)}>
+                    <Text className="text-emerald-600 font-medium">完成</Text>
+                  </TouchableOpacity>
+                </View>
+                <ScrollView className="max-h-64 p-4">
+                  <View className="flex-row flex-wrap justify-between">
+                    {TIME_OPTIONS.map((time) => (
+                      <TouchableOpacity
+                        key={time}
+                        className={`w-[30%] m-[1.5%] rounded-xl py-3 items-center ${
+                          selectedTime === time 
+                            ? 'bg-emerald-600' 
+                            : 'bg-gray-100'
+                        }`}
+                        onPress={() => {
+                          setSelectedTime(time);
+                          setShowTimePicker(false);
+                        }}
+                      >
+                        <Text 
+                          className={`font-medium ${
+                            selectedTime === time 
+                              ? 'text-white' 
+                              : 'text-gray-700'
+                          }`}
+                        >
+                          {time}
+                        </Text>
+                      </TouchableOpacity>
+                    ))}
+                  </View>
+                </ScrollView>
               </View>
-              <DateTimePicker
-                value={startTime}
-                mode="time"
-                display="spinner"
-                onChange={onStartTimeChange}
-              />
             </View>
-          </View>
-        )}
-
-        {/* Start Time Picker (Android) */}
-        {showStartTimePicker && Platform.OS === 'android' && (
-          <DateTimePicker
-            value={startTime}
-            mode="time"
-            display="default"
-            onChange={onStartTimeChange}
-          />
-        )}
-
-        {/* End Time Picker Modal (iOS) */}
-        {showEndTimePicker && Platform.OS === 'ios' && (
-          <View className="px-5 -mt-2">
-            <View className="bg-white rounded-2xl p-4 shadow-lg">
-              <View className="flex-row justify-between items-center mb-2">
-                <TouchableOpacity onPress={() => setShowEndTimePicker(false)}>
-                  <Text className="text-gray-500">取消</Text>
-                </TouchableOpacity>
-                <Text className="font-medium">选择结束时间</Text>
-                <TouchableOpacity onPress={() => setShowEndTimePicker(false)}>
-                  <Text className="text-emerald-600">完成</Text>
-                </TouchableOpacity>
-              </View>
-              <DateTimePicker
-                value={endTime}
-                mode="time"
-                display="spinner"
-                onChange={onEndTimeChange}
-              />
-            </View>
-          </View>
-        )}
-
-        {/* End Time Picker (Android) */}
-        {showEndTimePicker && Platform.OS === 'android' && (
-          <DateTimePicker
-            value={endTime}
-            mode="time"
-            display="default"
-            onChange={onEndTimeChange}
-          />
-        )}
+          </TouchableWithoutFeedback>
+        </Modal>
       </ScrollView>
     </Screen>
   );
