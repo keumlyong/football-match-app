@@ -9,6 +9,22 @@ app.use(cors());
 app.use(express.json({ limit: '50mb' }));
 app.use(express.urlencoded({ limit: '50mb', extended: true }));
 
+// ==================== 辅助函数 ====================
+
+// 根据比赛日期自动更新状态
+const updateGameStatuses = () => {
+  const now = new Date();
+  games.forEach(game => {
+    if (game.status === 'upcoming') {
+      const gameDate = new Date(game.game_date);
+      if (gameDate < now) {
+        game.status = 'finished';
+        console.log(`Game ${game.id} auto marked as finished (date: ${game.game_date})`);
+      }
+    }
+  });
+};
+
 // ==================== 内存数据存储 ====================
 
 // 球员数据 - 添加积分和助攻字段
@@ -190,6 +206,9 @@ app.delete('/api/v1/players/:id', (req, res) => {
 
 // ==================== 比赛 API ====================
 
+// 更新所有比赛状态（根据日期）
+updateGameStatuses();
+
 app.get('/api/v1/games', (req, res) => {
   res.json(games.map(g => ({
     ...g,
@@ -290,6 +309,15 @@ app.put('/api/v1/games/:id', (req, res) => {
   if (index === -1) return res.status(404).json({ error: 'Game not found' });
   games[index] = { ...games[index], ...req.body };
   res.json(games[index]);
+});
+
+// 手动标记比赛为已结束
+app.patch('/api/v1/games/:id/finish', (req, res) => {
+  const index = games.findIndex(g => g.id === parseInt(req.params.id));
+  if (index === -1) return res.status(404).json({ error: 'Game not found' });
+  
+  games[index].status = 'finished';
+  res.json({ success: true, game: games[index] });
 });
 
 // 删除比赛

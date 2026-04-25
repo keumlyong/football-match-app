@@ -5,7 +5,7 @@ import { useFocusEffect } from 'expo-router';
 import { FontAwesome6 } from '@expo/vector-icons';
 import { Screen } from '@/components/Screen';
 import { useSafeRouter, useSafeSearchParams } from '@/hooks/useSafeRouter';
-import { getGameDetail, deleteGame } from '@/utils/api';
+import { getGameDetail, deleteGame, finishGame } from '@/utils/api';
 
 interface PlayerRecord {
   player_id: number;
@@ -114,6 +114,33 @@ export default function GameDetailScreen() {
   // 获取比分
   const getScoreA = () => getTeamA()?.score ?? '-';
   const getScoreB = () => getTeamB()?.score ?? '-';
+
+  // 标记比赛结束
+  const handleFinish = () => {
+    if (game?.status === 'finished') return;
+    
+    Alert.alert(
+      '标记比赛结束',
+      '确定要将此比赛标记为已结束吗？标记后可以进入补录页面录入比分和统计。',
+      [
+        { text: '取消', style: 'cancel' },
+        {
+          text: '确定',
+          onPress: async () => {
+            try {
+              await finishGame(game!.id);
+              Alert.alert('成功', '比赛已标记为结束', [
+                { text: '确定', onPress: () => fetchGameDetail() }
+              ]);
+            } catch (error) {
+              console.error('Failed to finish game:', error);
+              Alert.alert('错误', '操作失败，请重试');
+            }
+          }
+        }
+      ]
+    );
+  };
 
   const handleDelete = () => {
     const gameId = game?.id;
@@ -422,8 +449,38 @@ export default function GameDetailScreen() {
           </View>
         )}
 
+        {/* Mark as Finished Button */}
+        {game?.status !== 'finished' && (
+          <View className="px-5 mt-4 mb-2">
+            <TouchableOpacity
+              className="bg-amber-500 rounded-2xl p-4 items-center"
+              onPress={handleFinish}
+            >
+              <View className="flex-row items-center">
+                <FontAwesome6 name="flag-checkered" size={20} color="white" />
+                <Text className="text-white font-bold text-lg ml-2">标记比赛结束</Text>
+              </View>
+            </TouchableOpacity>
+          </View>
+        )}
+
+        {/* Go to Supplement Button */}
+        {game?.status === 'finished' && !hasRecord && (
+          <View className="px-5 mt-4 mb-2">
+            <TouchableOpacity
+              className="bg-emerald-600 rounded-2xl p-4 items-center"
+              onPress={() => router.push('/supplement')}
+            >
+              <View className="flex-row items-center">
+                <FontAwesome6 name="pen-to-square" size={20} color="white" />
+                <Text className="text-white font-bold text-lg ml-2">去补录比分</Text>
+              </View>
+            </TouchableOpacity>
+          </View>
+        )}
+
         {/* Delete Button */}
-        <View className="px-5 mt-6 mb-4">
+        <View className="px-5 mt-4 mb-4">
           <TouchableOpacity
             className={`rounded-2xl p-4 items-center ${deleting ? 'bg-gray-100' : 'bg-red-50 border border-red-200'}`}
             onPress={handleDelete}

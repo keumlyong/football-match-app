@@ -114,6 +114,18 @@ export async function deleteGame(gameId: number) {
   return response.json();
 }
 
+// 标记比赛为已结束
+export async function finishGame(id: number) {
+  const response = await fetch(`${API_BASE}/api/v1/games/${id}/finish`, {
+    method: 'PATCH',
+  });
+  if (!response.ok) {
+    const error = await response.json();
+    throw new Error(error.error || 'Finish failed');
+  }
+  return response.json();
+}
+
 // 分组相关
 export async function autoGroup(gameId: number) {
   const response = await fetch(`${API_BASE}/api/v1/games/${gameId}/auto-group`, {
