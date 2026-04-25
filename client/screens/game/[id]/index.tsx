@@ -7,13 +7,18 @@ import { Screen } from '@/components/Screen';
 import { useSafeRouter, useSafeSearchParams } from '@/hooks/useSafeRouter';
 import { getGameDetail } from '@/utils/api';
 
+interface PlayerRecord {
+  player_id: number;
+  goals: number;
+  assists: number;
+  points: number;
+  is_captain: boolean;
+}
+
 interface Player {
   id: number;
   name: string;
   position: string;
-  captain_id?: number;
-  goals?: number;
-  assists?: number;
 }
 
 interface GameDetail {
@@ -24,10 +29,20 @@ interface GameDetail {
   status: string;
   score_a?: number;
   score_b?: number;
-  team_a_players: Player[];
-  team_b_players: Player[];
-  teams?: any;
-  record?: any;
+  teams?: {
+    team_a?: {
+      players: (Player & { is_captain?: boolean })[];
+      captain_id?: number;
+    };
+    team_b?: {
+      players: (Player & { is_captain?: boolean })[];
+      captain_id?: number;
+    };
+  };
+  record?: {
+    team_a_players: PlayerRecord[];
+    team_b_players: PlayerRecord[];
+  };
 }
 
 export default function GameDetailScreen() {
@@ -70,6 +85,27 @@ export default function GameDetailScreen() {
     return <Text className="text-gray-500">已完成</Text>;
   };
 
+  const getPositionColor = (position: string) => {
+    switch (position) {
+      case '前锋': return 'bg-red-100 text-red-700';
+      case '中场': return 'bg-yellow-100 text-yellow-700';
+      case '后卫': return 'bg-blue-100 text-blue-700';
+      case '守门员': return 'bg-green-100 text-green-700';
+      default: return 'bg-gray-100 text-gray-700';
+    }
+  };
+
+  const formatDate = (dateStr: string) => {
+    const date = new Date(dateStr);
+    return `${date.getFullYear()}年${date.getMonth() + 1}月${date.getDate()}日`;
+  };
+
+  const getPlayerRecord = (playerId: number, team: 'A' | 'B'): PlayerRecord | undefined => {
+    if (!game?.record) return undefined;
+    const records = team === 'A' ? game.record.team_a_players : game.record.team_b_players;
+    return records.find(r => r.player_id === playerId);
+  };
+
   if (loading) {
     return (
       <Screen>
@@ -96,6 +132,8 @@ export default function GameDetailScreen() {
     );
   }
 
+  const hasRecord = game.record && game.record.team_a_players && game.record.team_a_players.length > 0;
+
   return (
     <Screen>
       <ScrollView
@@ -114,12 +152,12 @@ export default function GameDetailScreen() {
           <View className="bg-white/20 rounded-xl p-4">
             <Text className="text-white text-lg font-bold">{game.title}</Text>
             <View className="flex-row items-center mt-2">
-              <FontAwesome6 name="map-pin" size={14} color="rgba(255,255,255,0.8)" />
-              <Text className="text-white/80 text-sm ml-2">{game.location}</Text>
+              <FontAwesome6 name="calendar" size={14} color="rgba(255,255,255,0.8)" />
+              <Text className="text-white/80 text-sm ml-2">{formatDate(game.game_date)}</Text>
             </View>
             <View className="flex-row items-center mt-1">
-              <FontAwesome6 name="calendar" size={14} color="rgba(255,255,255,0.8)" />
-              <Text className="text-white/80 text-sm ml-2">{game.game_date}</Text>
+              <FontAwesome6 name="map-pin" size={14} color="rgba(255,255,255,0.8)" />
+              <Text className="text-white/80 text-sm ml-2">{game.location}</Text>
             </View>
           </View>
         </View>
@@ -167,39 +205,70 @@ export default function GameDetailScreen() {
             <View className="flex-row items-center mb-3">
               <View className="w-3 h-3 rounded-full bg-red-500 mr-2" />
               <Text className="text-gray-700 font-bold">红队阵容</Text>
+              <View className="ml-2 bg-red-100 px-2 py-0.5 rounded-full">
+                <Text className="text-red-700 text-xs">{game.teams?.team_a?.players?.length || 0}人</Text>
+              </View>
             </View>
             
-            {game.team_a_players && game.team_a_players.length > 0 ? (
+            {game.teams?.team_a?.players && game.teams.team_a.players.length > 0 ? (
               <View className="space-y-2">
-                {game.team_a_players.map((player, index) => (
-                  <View
-                    key={player.id}
-                    className="flex-row items-center bg-gray-50 rounded-lg px-3 py-2"
-                  >
-                    <Text className="text-gray-400 w-6">{index + 1}.</Text>
-                    <Text className="text-gray-700 flex-1">{player.name}</Text>
-                    {player.captain_id === player.id && (
-                      <View className="bg-red-100 px-2 py-0.5 rounded">
-                        <Text className="text-red-600 text-xs font-medium">队长</Text>
+                {game.teams.team_a.players.map((player) => {
+                  const record = getPlayerRecord(player.id, 'A');
+                  const isCaptain = player.id === game.teams?.team_a?.captain_id;
+                  return (
+                    <View
+                      key={player.id}
+                      className="flex-row items-center bg-gray-50 rounded-xl px-3 py-2"
+                    >
+                      <View className="w-8 h-8 bg-red-100 rounded-full items-center justify-center mr-2">
+                        <Text className="text-red-700 font-bold text-sm">{player.name?.[0]}</Text>
                       </View>
-                    )}
-                    {player.goals !== undefined && player.goals > 0 && (
-                      <View className="flex-row items-center ml-2">
-                        <FontAwesome6 name="futbol" size={12} color="#059669" />
-                        <Text className="text-emerald-600 text-xs ml-1">{player.goals}</Text>
+                      <View className="flex-1">
+                        <View className="flex-row items-center">
+                          <Text className="text-gray-900 font-medium">{player.name}</Text>
+                          {isCaptain && (
+                            <View className="bg-red-500 px-2 py-0.5 rounded ml-2">
+                              <Text className="text-white text-xs font-medium">队长</Text>
+                            </View>
+                          )}
+                        </View>
+                        <View className="flex-row items-center mt-0.5">
+                          <Text className={`text-xs ${getPositionColor(player.position)} px-1.5 py-0.5 rounded`}>{player.position}</Text>
+                          {hasRecord && record && (
+                            <Text className="text-gray-400 text-xs ml-2">
+                              {record.points > 0 ? `+${record.points}分` : '0分'}
+                            </Text>
+                          )}
+                        </View>
                       </View>
-                    )}
-                    {player.assists !== undefined && player.assists > 0 && (
-                      <View className="flex-row items-center ml-2">
-                        <FontAwesome6 name="people-arrows" size={12} color="#2563EB" />
-                        <Text className="text-blue-600 text-xs ml-1">{player.assists}</Text>
-                      </View>
-                    )}
-                  </View>
-                ))}
+                      {hasRecord && record && (
+                        <View className="flex-row items-center">
+                          {record.goals > 0 && (
+                            <View className="flex-row items-center bg-amber-50 px-2 py-1 rounded-lg mr-1">
+                              <FontAwesome6 name="futbol" size={12} color="#F59E0B" />
+                              <Text className="text-amber-700 text-sm font-bold ml-1">{record.goals}</Text>
+                            </View>
+                          )}
+                          {record.assists > 0 && (
+                            <View className="flex-row items-center bg-blue-50 px-2 py-1 rounded-lg">
+                              <FontAwesome6 name="people-arrows" size={12} color="#2563EB" />
+                              <Text className="text-blue-700 text-sm font-bold ml-1">{record.assists}</Text>
+                            </View>
+                          )}
+                          {record.goals === 0 && record.assists === 0 && (
+                            <Text className="text-gray-400 text-xs">无数据</Text>
+                          )}
+                        </View>
+                      )}
+                    </View>
+                  );
+                })}
               </View>
             ) : (
-              <Text className="text-gray-400 text-center py-2">暂无球员</Text>
+              <View className="py-4 items-center">
+                <FontAwesome6 name="users" size={24} color="#D1D5DB" />
+                <Text className="text-gray-400 text-sm mt-2">暂无阵容信息</Text>
+              </View>
             )}
           </View>
         </View>
@@ -210,42 +279,105 @@ export default function GameDetailScreen() {
             <View className="flex-row items-center mb-3">
               <View className="w-3 h-3 rounded-full bg-blue-500 mr-2" />
               <Text className="text-gray-700 font-bold">蓝队阵容</Text>
+              <View className="ml-2 bg-blue-100 px-2 py-0.5 rounded-full">
+                <Text className="text-blue-700 text-xs">{game.teams?.team_b?.players?.length || 0}人</Text>
+              </View>
             </View>
             
-            {game.team_b_players && game.team_b_players.length > 0 ? (
+            {game.teams?.team_b?.players && game.teams.team_b.players.length > 0 ? (
               <View className="space-y-2">
-                {game.team_b_players.map((player, index) => (
-                  <View
-                    key={player.id}
-                    className="flex-row items-center bg-gray-50 rounded-lg px-3 py-2"
-                  >
-                    <Text className="text-gray-400 w-6">{index + 1}.</Text>
-                    <Text className="text-gray-700 flex-1">{player.name}</Text>
-                    {player.captain_id === player.id && (
-                      <View className="bg-blue-100 px-2 py-0.5 rounded">
-                        <Text className="text-blue-600 text-xs font-medium">队长</Text>
+                {game.teams.team_b.players.map((player) => {
+                  const record = getPlayerRecord(player.id, 'B');
+                  const isCaptain = player.id === game.teams?.team_b?.captain_id;
+                  return (
+                    <View
+                      key={player.id}
+                      className="flex-row items-center bg-gray-50 rounded-xl px-3 py-2"
+                    >
+                      <View className="w-8 h-8 bg-blue-100 rounded-full items-center justify-center mr-2">
+                        <Text className="text-blue-700 font-bold text-sm">{player.name?.[0]}</Text>
                       </View>
-                    )}
-                    {player.goals !== undefined && player.goals > 0 && (
-                      <View className="flex-row items-center ml-2">
-                        <FontAwesome6 name="futbol" size={12} color="#059669" />
-                        <Text className="text-emerald-600 text-xs ml-1">{player.goals}</Text>
+                      <View className="flex-1">
+                        <View className="flex-row items-center">
+                          <Text className="text-gray-900 font-medium">{player.name}</Text>
+                          {isCaptain && (
+                            <View className="bg-blue-500 px-2 py-0.5 rounded ml-2">
+                              <Text className="text-white text-xs font-medium">队长</Text>
+                            </View>
+                          )}
+                        </View>
+                        <View className="flex-row items-center mt-0.5">
+                          <Text className={`text-xs ${getPositionColor(player.position)} px-1.5 py-0.5 rounded`}>{player.position}</Text>
+                          {hasRecord && record && (
+                            <Text className="text-gray-400 text-xs ml-2">
+                              {record.points > 0 ? `+${record.points}分` : '0分'}
+                            </Text>
+                          )}
+                        </View>
                       </View>
-                    )}
-                    {player.assists !== undefined && player.assists > 0 && (
-                      <View className="flex-row items-center ml-2">
-                        <FontAwesome6 name="people-arrows" size={12} color="#2563EB" />
-                        <Text className="text-blue-600 text-xs ml-1">{player.assists}</Text>
-                      </View>
-                    )}
-                  </View>
-                ))}
+                      {hasRecord && record && (
+                        <View className="flex-row items-center">
+                          {record.goals > 0 && (
+                            <View className="flex-row items-center bg-amber-50 px-2 py-1 rounded-lg mr-1">
+                              <FontAwesome6 name="futbol" size={12} color="#F59E0B" />
+                              <Text className="text-amber-700 text-sm font-bold ml-1">{record.goals}</Text>
+                            </View>
+                          )}
+                          {record.assists > 0 && (
+                            <View className="flex-row items-center bg-blue-50 px-2 py-1 rounded-lg">
+                              <FontAwesome6 name="people-arrows" size={12} color="#2563EB" />
+                              <Text className="text-blue-700 text-sm font-bold ml-1">{record.assists}</Text>
+                            </View>
+                          )}
+                          {record.goals === 0 && record.assists === 0 && (
+                            <Text className="text-gray-400 text-xs">无数据</Text>
+                          )}
+                        </View>
+                      )}
+                    </View>
+                  );
+                })}
               </View>
             ) : (
-              <Text className="text-gray-400 text-center py-2">暂无球员</Text>
+              <View className="py-4 items-center">
+                <FontAwesome6 name="users" size={24} color="#D1D5DB" />
+                <Text className="text-gray-400 text-sm mt-2">暂无阵容信息</Text>
+              </View>
             )}
           </View>
         </View>
+
+        {/* Match Summary */}
+        {hasRecord && (
+          <View className="px-5 mt-4">
+            <View className="bg-gradient-to-r from-emerald-500 to-teal-500 rounded-2xl p-4 shadow-lg">
+              <Text className="text-white font-bold text-lg mb-3">比赛总结</Text>
+              <View className="flex-row justify-between">
+                <View className="items-center flex-1">
+                  <Text className="text-emerald-100 text-sm">红队</Text>
+                  <View className="flex-row items-center mt-1">
+                    <FontAwesome6 name="futbol" size={16} color="white" />
+                    <Text className="text-white text-2xl font-bold ml-2">
+                      {game.record?.team_a_players.reduce((sum, p) => sum + p.goals, 0) || 0}
+                    </Text>
+                  </View>
+                  <Text className="text-emerald-200 text-xs mt-1">进球</Text>
+                </View>
+                <View className="w-px bg-white/30" />
+                <View className="items-center flex-1">
+                  <Text className="text-emerald-100 text-sm">蓝队</Text>
+                  <View className="flex-row items-center mt-1">
+                    <FontAwesome6 name="futbol" size={16} color="white" />
+                    <Text className="text-white text-2xl font-bold ml-2">
+                      {game.record?.team_b_players.reduce((sum, p) => sum + p.goals, 0) || 0}
+                    </Text>
+                  </View>
+                  <Text className="text-emerald-200 text-xs mt-1">进球</Text>
+                </View>
+              </View>
+            </View>
+          </View>
+        )}
       </ScrollView>
     </Screen>
   );

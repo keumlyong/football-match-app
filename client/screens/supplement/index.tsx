@@ -5,7 +5,7 @@ import { useFocusEffect } from 'expo-router';
 import { FontAwesome6 } from '@expo/vector-icons';
 import { Screen } from '@/components/Screen';
 import { useSafeRouter } from '@/hooks/useSafeRouter';
-import { getNeedSupplementGames, getGameTeams, recordScore, autoGroup, getPlayers } from '@/utils/api';
+import { getNeedSupplementGames, getGameRegistrations, createGroups, recordScore } from '@/utils/api';
 
 interface Game {
   id: number;
@@ -16,22 +16,20 @@ interface Game {
   has_teams: boolean;
 }
 
-interface Player {
+interface Registration {
   id: number;
-  name: string;
+  player_id: number;
+  player_name: string;
   position: string;
+  status: string;
 }
 
-interface Team {
-  team_name: string;
-  player_ids: number[];
-  players: Player[];
-  captain_id?: number;
-}
-
-interface GameTeams {
-  team_a?: Team;
-  team_b?: Team;
+interface PlayerAssignment {
+  player_id: number;
+  player_name: string;
+  position: string;
+  goals: string;
+  assists: string;
 }
 
 export default function SupplementScreen() {
@@ -39,24 +37,22 @@ export default function SupplementScreen() {
   const router = useSafeRouter();
   const [games, setGames] = useState<Game[]>([]);
   const [selectedGame, setSelectedGame] = useState<Game | null>(null);
-  const [teams, setTeams] = useState<GameTeams>({});
-  const [allPlayers, setAllPlayers] = useState<Player[]>([]);
+  const [registrations, setRegistrations] = useState<Registration[]>([]);
+  const [unassigned, setUnassigned] = useState<PlayerAssignment[]>([]);
+  const [teamA, setTeamA] = useState<PlayerAssignment[]>([]);
+  const [teamB, setTeamB] = useState<PlayerAssignment[]>([]);
   const [modalVisible, setModalVisible] = useState(false);
   const [scoreModalVisible, setScoreModalVisible] = useState(false);
   const [teamAScore, setTeamAScore] = useState('');
   const [teamBScore, setTeamBScore] = useState('');
-  const [playerGoals, setPlayerGoals] = useState<Record<number, string>>({});
-  const [playerAssists, setPlayerAssists] = useState<Record<number, string>>({});
   const [refreshing, setRefreshing] = useState(false);
 
   const fetchData = async () => {
     try {
       const gamesData = await getNeedSupplementGames();
       setGames(gamesData);
-      const playersData = await getPlayers();
-      setAllPlayers(playersData);
     } catch (error) {
-      console.error('Failed to fetch data:', error);
+      console.error('Failed to fetch games:', error);
     }
   };
 
@@ -74,47 +70,92 @@ export default function SupplementScreen() {
 
   const openGameModal = async (game: Game) => {
     setSelectedGame(game);
-    await fetchTeams(game.id);
-    setModalVisible(true);
-  };
-
-  const fetchTeams = async (gameId: number) => {
+    setTeamAScore('');
+    setTeamBScore('');
+    
     try {
-      const data = await getGameTeams(gameId);
-      setTeams(data);
+      // 获取已报名球员
+      const regs = await getGameRegistrations(game.id);
+      setRegistrations(regs);
+      
+      // 初始化所有球员为未分配状态
+      const initialUnassigned = regs.map((r: Registration) => ({
+        player_id: r.player_id,
+        player_name: r.player_name,
+        position: r.position,
+        goals: '',
+        assists: '',
+      }));
+      setUnassigned(initialUnassigned);
+      setTeamA([]);
+      setTeamB([]);
+      
+      setModalVisible(true);
     } catch (error) {
-      console.error('Failed to fetch teams:', error);
+      console.error('Failed to fetch registrations:', error);
+      Alert.alert('错误', '获取参赛球员失败');
     }
   };
 
-  const handleAutoGroup = async () => {
+  const movePlayerToTeam = (player: PlayerAssignment, from: 'unassigned' | 'A' | 'B', to: 'unassigned' | 'A' | 'B') => {
+    const removeFrom = from === 'A' ? teamA : from === 'B' ? teamB : unassigned;
+    const addTo = to === 'A' ? teamA : to === 'B' ? teamB : unassigned;
+    
+    const newRemoveFrom = removeFrom.filter(p => p.player_id !== player.player_id);
+    const newAddTo = [...addTo, player];
+    
+    if (from === 'A') setTeamA(newRemoveFrom);
+    else if (from === 'B') setTeamB(newRemoveFrom);
+    else setUnassigned(newRemoveFrom);
+    
+    if (to === 'A') setTeamA(newAddTo);
+    else if (to === 'B') setTeamB(newAddTo);
+    else setUnassigned(newAddTo);
+  };
+
+  const handleInputChange = (team: 'A' | 'B' | 'U', playerId: number, type: 'goals' | 'assists', value: string) => {
+    const targetTeam = team === 'A' ? teamA : team === 'B' ? teamB : unassigned;
+    const setter = team === 'A' ? setTeamA : team === 'B' ? setTeamB : setUnassigned;
+    
+    setter(targetTeam.map(p => 
+      p.player_id === playerId 
+        ? { ...p, [type]: value }
+        : p
+    ));
+  };
+
+  const handleSaveTeams = async () => {
     if (!selectedGame) return;
+    
+    if (teamA.length === 0 || teamB.length === 0) {
+      Alert.alert('错误', '两队都需要至少一名球员');
+      return;
+    }
+
     try {
-      const result = await autoGroup(selectedGame.id);
-      setTeams(result);
+      await createGroups(
+        selectedGame.id,
+        teamA.map(p => p.player_id),
+        teamB.map(p => p.player_id)
+      );
+      Alert.alert('成功', '分组已保存');
     } catch (error) {
-      console.error('Failed to auto group:', error);
+      console.error('Failed to save teams:', error);
+      Alert.alert('错误', '保存分组失败');
     }
   };
 
   const openScoreModal = () => {
-    if (!teams.team_a?.player_ids?.length || !teams.team_b?.player_ids?.length) {
-      Alert.alert('错误', '请先进行分组');
+    if (teamA.length === 0 || teamB.length === 0) {
+      Alert.alert('错误', '请先完成分组');
       return;
     }
     setScoreModalVisible(true);
   };
 
-  const handleInputChange = (type: 'goals' | 'assists', playerId: number, value: string) => {
-    if (type === 'goals') {
-      setPlayerGoals(prev => ({ ...prev, [playerId]: value }));
-    } else {
-      setPlayerAssists(prev => ({ ...prev, [playerId]: value }));
-    }
-  };
-
   const handleRecordScore = async () => {
     if (!selectedGame) return;
+    
     const scoreA = parseInt(teamAScore) || 0;
     const scoreB = parseInt(teamBScore) || 0;
     
@@ -124,14 +165,14 @@ export default function SupplementScreen() {
     const teamAAssists: Record<number, number> = {};
     const teamBAssists: Record<number, number> = {};
     
-    teams.team_a?.player_ids.forEach(p => {
-      teamAGoals[p] = parseInt(playerGoals[p] || '0') || 0;
-      teamAAssists[p] = parseInt(playerAssists[p] || '0') || 0;
+    teamA.forEach(p => {
+      teamAGoals[p.player_id] = parseInt(p.goals) || 0;
+      teamAAssists[p.player_id] = parseInt(p.assists) || 0;
     });
     
-    teams.team_b?.player_ids.forEach(p => {
-      teamBGoals[p] = parseInt(playerGoals[p] || '0') || 0;
-      teamBAssists[p] = parseInt(playerAssists[p] || '0') || 0;
+    teamB.forEach(p => {
+      teamBGoals[p.player_id] = parseInt(p.goals) || 0;
+      teamBAssists[p.player_id] = parseInt(p.assists) || 0;
     });
     
     try {
@@ -141,8 +182,6 @@ export default function SupplementScreen() {
       setModalVisible(false);
       setTeamAScore('');
       setTeamBScore('');
-      setPlayerGoals({});
-      setPlayerAssists({});
       await fetchData();
     } catch (error) {
       console.error('Failed to record score:', error);
@@ -164,6 +203,76 @@ export default function SupplementScreen() {
       default: return 'bg-gray-100 text-gray-700';
     }
   };
+
+  const renderPlayerCard = (player: PlayerAssignment, sourceTeam: 'A' | 'B' | 'U', showStats: boolean = false) => (
+    <View key={`${sourceTeam}-${player.player_id}`} className="bg-white rounded-xl p-3 mb-2 shadow-sm">
+      <View className="flex-row items-center justify-between">
+        <TouchableOpacity 
+          className="flex-row items-center flex-1"
+          onPress={() => {
+            if (sourceTeam === 'U') {
+              // 未分配球员，可以选择加入红队或蓝队
+            } else {
+              // 已分配球员，点击移回未分配
+              movePlayerToTeam(player, sourceTeam === 'A' ? 'A' : 'B', 'unassigned');
+            }
+          }}
+        >
+          <View className={`w-8 h-8 rounded-full items-center justify-center ${sourceTeam === 'A' ? 'bg-red-100' : sourceTeam === 'B' ? 'bg-blue-100' : 'bg-gray-100'}`}>
+            <Text className={`font-bold text-sm ${sourceTeam === 'A' ? 'text-red-700' : sourceTeam === 'B' ? 'text-blue-700' : 'text-gray-700'}`}>
+              {player.player_name?.[0]}
+            </Text>
+          </View>
+          <View className="ml-2 flex-1">
+            <Text className="text-gray-900 text-sm font-medium">{player.player_name}</Text>
+            <Text className={`text-xs ${getPositionColor(player.position)} px-1.5 py-0.5 rounded w-fit`}>{player.position}</Text>
+          </View>
+        </TouchableOpacity>
+        
+        {showStats ? (
+          <View className="flex-row items-center">
+            <View className="flex-row items-center mr-2">
+              <FontAwesome6 name="futbol" size={12} color="#F59E0B" />
+              <TextInput
+                className="w-10 h-8 bg-gray-100 rounded text-center text-sm mx-1"
+                keyboardType="number-pad"
+                value={player.goals}
+                onChangeText={(v) => handleInputChange(sourceTeam, player.player_id, 'goals', v)}
+                placeholder="0"
+                placeholderTextColor="#9CA3AF"
+              />
+            </View>
+            <View className="flex-row items-center">
+              <FontAwesome6 name="people-arrows" size={12} color="#2563EB" />
+              <TextInput
+                className="w-10 h-8 bg-gray-100 rounded text-center text-sm mx-1"
+                keyboardType="number-pad"
+                value={player.assists}
+                onChangeText={(v) => handleInputChange(sourceTeam, player.player_id, 'assists', v)}
+                placeholder="0"
+                placeholderTextColor="#9CA3AF"
+              />
+            </View>
+          </View>
+        ) : (
+          <View className="flex-row">
+            <TouchableOpacity 
+              className="w-8 h-8 bg-red-100 rounded-lg items-center justify-center mr-1"
+              onPress={() => movePlayerToTeam(player, sourceTeam === 'A' ? 'A' : 'B', 'A')}
+            >
+              <FontAwesome6 name="chevron-right" size={14} color="#DC2626" />
+            </TouchableOpacity>
+            <TouchableOpacity 
+              className="w-8 h-8 bg-blue-100 rounded-lg items-center justify-center"
+              onPress={() => movePlayerToTeam(player, sourceTeam === 'A' ? 'A' : 'B', 'B')}
+            >
+              <FontAwesome6 name="chevron-left" size={14} color="#2563EB" />
+            </TouchableOpacity>
+          </View>
+        )}
+      </View>
+    </View>
+  );
 
   return (
     <Screen>
@@ -212,8 +321,8 @@ export default function SupplementScreen() {
                       <Text className="text-gray-500 text-sm ml-1">{formatDate(game.game_date)}</Text>
                     </View>
                     <View className="flex-row items-center mt-1">
-                      <FontAwesome6 name="location-dot" size={12} color="#9CA3AF" />
-                      <Text className="text-gray-500 text-sm ml-1">{game.location}</Text>
+                      <FontAwesome6 name="users" size={12} color="#9CA3AF" />
+                      <Text className="text-gray-500 text-sm ml-1">{game.registered_count}人报名</Text>
                     </View>
                   </View>
                   <View className="items-end">
@@ -234,8 +343,8 @@ export default function SupplementScreen() {
           <View className="bg-gray-50 rounded-2xl p-4">
             <Text className="text-gray-700 font-medium mb-2">补录说明</Text>
             <Text className="text-gray-500 text-sm mb-1">1. 选择需要补录的比赛</Text>
-            <Text className="text-gray-500 text-sm mb-1">2. 如果比赛没有分组，先进行分组</Text>
-            <Text className="text-gray-500 text-sm mb-1">3. 记录双方比分和球员进球/助攻</Text>
+            <Text className="text-gray-500 text-sm mb-1">2. 从右侧选择球员加入红队/蓝队</Text>
+            <Text className="text-gray-500 text-sm mb-1">3. 保存分组后记录比分和进球/助攻</Text>
             <Text className="text-gray-500 text-sm">4. 系统将自动计算积分</Text>
           </View>
         </View>
@@ -254,85 +363,128 @@ export default function SupplementScreen() {
               <TouchableOpacity onPress={() => setModalVisible(false)}>
                 <FontAwesome6 name="xmark" size={20} color="#374151" />
               </TouchableOpacity>
-              <Text className="text-lg font-bold text-gray-900">补录比赛</Text>
+              <Text className="text-lg font-bold text-gray-900">{selectedGame?.title}</Text>
               <TouchableOpacity onPress={openScoreModal}>
                 <Text className="text-emerald-600 font-medium">记分</Text>
               </TouchableOpacity>
             </View>
           </View>
 
-          <ScrollView className="flex-1" contentContainerStyle={{ padding: 20 }}>
-            {/* Auto Group */}
-            {!selectedGame?.has_teams && (
-              <TouchableOpacity
-                className="bg-emerald-600 rounded-2xl p-4 mb-4 flex-row items-center justify-center"
-                onPress={handleAutoGroup}
-              >
-                <FontAwesome6 name="shuffle" size={18} color="white" />
-                <Text className="text-white font-bold text-lg ml-2">自动分组</Text>
-              </TouchableOpacity>
-            )}
+          <ScrollView className="flex-1" contentContainerStyle={{ padding: 16 }}>
+            {/* Instructions */}
+            <View className="bg-amber-50 rounded-xl p-3 mb-4">
+              <Text className="text-amber-800 text-sm font-medium">操作提示</Text>
+              <Text className="text-amber-700 text-xs mt-1">点击球员卡片右侧按钮，将其分配到对应队伍</Text>
+            </View>
 
-            {/* Teams */}
+            {/* Teams and Unassigned */}
             <View className="flex-row -mx-2">
+              {/* Red Team */}
               <View className="flex-1 px-2">
                 <View className="bg-red-50 rounded-2xl p-3 mb-3">
                   <View className="flex-row items-center justify-center mb-2">
+                    <View className="w-3 h-3 rounded-full bg-red-500 mr-2" />
                     <Text className="text-red-700 font-bold">红队</Text>
-                  </View>
-                  <Text className="text-gray-500 text-sm text-center">{teams.team_a?.player_ids?.length || 0}人</Text>
-                </View>
-                
-                {teams.team_a?.players?.map((player) => (
-                  <View key={`ta-${player.id}`} className="bg-white rounded-xl p-3 mb-2 shadow-sm">
-                    <View className="flex-row items-center">
-                      <View className="w-8 h-8 bg-red-100 rounded-full items-center justify-center">
-                        <Text className="text-red-700 font-bold text-sm">{player.name?.[0]}</Text>
-                      </View>
-                      <View className="ml-2 flex-1">
-                        <Text className="text-gray-900 text-sm font-medium">{player.name}</Text>
-                        <Text className={`text-xs ${getPositionColor(player.position)} px-1.5 py-0.5 rounded w-fit`}>{player.position}</Text>
-                      </View>
+                    <View className="ml-2 bg-red-200 px-2 py-0.5 rounded-full">
+                      <Text className="text-red-700 text-xs">{teamA.length}人</Text>
                     </View>
                   </View>
-                ))}
-
-                {(!teams.team_a?.players || teams.team_a.players.length === 0) && (
-                  <View className="bg-white rounded-xl p-6 items-center shadow-sm">
-                    <Text className="text-gray-400">暂无球员</Text>
+                </View>
+                
+                {teamA.length > 0 ? (
+                  teamA.map(p => renderPlayerCard(p, 'A', false))
+                ) : (
+                  <View className="bg-white rounded-xl p-4 items-center shadow-sm">
+                    <Text className="text-gray-400 text-sm">点击右侧按钮添加球员</Text>
                   </View>
                 )}
               </View>
 
+              {/* Blue Team */}
               <View className="flex-1 px-2">
                 <View className="bg-blue-50 rounded-2xl p-3 mb-3">
                   <View className="flex-row items-center justify-center mb-2">
+                    <View className="w-3 h-3 rounded-full bg-blue-500 mr-2" />
                     <Text className="text-blue-700 font-bold">蓝队</Text>
-                  </View>
-                  <Text className="text-gray-500 text-sm text-center">{teams.team_b?.player_ids?.length || 0}人</Text>
-                </View>
-                
-                {teams.team_b?.players?.map((player) => (
-                  <View key={`tb-${player.id}`} className="bg-white rounded-xl p-3 mb-2 shadow-sm">
-                    <View className="flex-row items-center">
-                      <View className="w-8 h-8 bg-blue-100 rounded-full items-center justify-center">
-                        <Text className="text-blue-700 font-bold text-sm">{player.name?.[0]}</Text>
-                      </View>
-                      <View className="ml-2 flex-1">
-                        <Text className="text-gray-900 text-sm font-medium">{player.name}</Text>
-                        <Text className={`text-xs ${getPositionColor(player.position)} px-1.5 py-0.5 rounded w-fit`}>{player.position}</Text>
-                      </View>
+                    <View className="ml-2 bg-blue-200 px-2 py-0.5 rounded-full">
+                      <Text className="text-blue-700 text-xs">{teamB.length}人</Text>
                     </View>
                   </View>
-                ))}
-
-                {(!teams.team_b?.players || teams.team_b.players.length === 0) && (
-                  <View className="bg-white rounded-xl p-6 items-center shadow-sm">
-                    <Text className="text-gray-400">暂无球员</Text>
+                </View>
+                
+                {teamB.length > 0 ? (
+                  teamB.map(p => renderPlayerCard(p, 'B', false))
+                ) : (
+                  <View className="bg-white rounded-xl p-4 items-center shadow-sm">
+                    <Text className="text-gray-400 text-sm">点击左侧按钮添加球员</Text>
                   </View>
                 )}
               </View>
             </View>
+
+            {/* Unassigned Players */}
+            <View className="mt-4">
+              <View className="bg-gray-100 rounded-xl p-3 mb-3">
+                <View className="flex-row items-center justify-center">
+                  <FontAwesome6 name="users" size={14} color="#6B7280" />
+                  <Text className="text-gray-600 font-medium ml-2">待分配球员</Text>
+                  <View className="ml-2 bg-gray-200 px-2 py-0.5 rounded-full">
+                    <Text className="text-gray-600 text-xs">{unassigned.length}人</Text>
+                  </View>
+                </View>
+              </View>
+
+              {unassigned.length > 0 ? (
+                <View className="flex-row flex-wrap -mx-1">
+                  {unassigned.map(p => (
+                    <View key={`u-${p.player_id}`} className="w-1/2 px-1 mb-2">
+                      <View className="bg-white rounded-xl p-3 shadow-sm">
+                        <View className="flex-row items-center justify-between">
+                          <View className="flex-row items-center flex-1">
+                            <View className="w-8 h-8 bg-gray-100 rounded-full items-center justify-center">
+                              <Text className="text-gray-700 font-bold text-sm">{p.player_name?.[0]}</Text>
+                            </View>
+                            <View className="ml-2 flex-1">
+                              <Text className="text-gray-900 text-sm font-medium">{p.player_name}</Text>
+                              <Text className={`text-xs ${getPositionColor(p.position)} px-1.5 py-0.5 rounded w-fit`}>{p.position}</Text>
+                            </View>
+                          </View>
+                          <View className="flex-row">
+                            <TouchableOpacity 
+                              className="w-8 h-8 bg-red-100 rounded-lg items-center justify-center mr-1"
+                              onPress={() => movePlayerToTeam(p, 'unassigned', 'A')}
+                            >
+                              <Text className="text-red-600 text-xs font-bold">红</Text>
+                            </TouchableOpacity>
+                            <TouchableOpacity 
+                              className="w-8 h-8 bg-blue-100 rounded-lg items-center justify-center"
+                              onPress={() => movePlayerToTeam(p, 'unassigned', 'B')}
+                            >
+                              <Text className="text-blue-600 text-xs font-bold">蓝</Text>
+                            </TouchableOpacity>
+                          </View>
+                        </View>
+                      </View>
+                    </View>
+                  ))}
+                </View>
+              ) : (
+                <View className="bg-white rounded-xl p-6 items-center shadow-sm">
+                  <FontAwesome6 name="circle-check" size={32} color="#10B981" />
+                  <Text className="text-gray-500 mt-2">所有球员已分配完成</Text>
+                </View>
+              )}
+            </View>
+
+            {/* Save Button */}
+            {teamA.length > 0 && teamB.length > 0 && (
+              <TouchableOpacity
+                className="bg-emerald-600 rounded-2xl p-4 mt-4 items-center"
+                onPress={handleSaveTeams}
+              >
+                <Text className="text-white font-bold">保存分组</Text>
+              </TouchableOpacity>
+            )}
           </ScrollView>
         </View>
       </Modal>
@@ -383,30 +535,30 @@ export default function SupplementScreen() {
             </View>
 
             <ScrollView className="max-h-80">
-              {/* Red Team */}
+              {/* Red Team Stats */}
               <Text className="text-red-700 font-bold mb-2">红队球员统计</Text>
               <View className="bg-red-50 rounded-xl p-3 mb-4">
-                {teams.team_a?.players?.map((player) => (
-                  <View key={`input-ta-${player.id}`} className="flex-row items-center justify-between py-2 border-b border-red-100 last:border-0">
+                {teamA.map((player) => (
+                  <View key={`stat-ta-${player.player_id}`} className="flex-row items-center justify-between py-2 border-b border-red-100 last:border-0">
                     <View className="flex-row items-center flex-1">
-                      <Text className="text-gray-900 text-sm">{player.name}</Text>
+                      <Text className="text-gray-900 text-sm">{player.player_name}</Text>
                     </View>
                     <View className="flex-row items-center">
-                      <Text className="text-gray-500 text-xs mr-2">进球</Text>
+                      <FontAwesome6 name="futbol" size={12} color="#F59E0B" />
                       <TextInput
-                        className="w-12 h-8 bg-white rounded text-center text-sm"
+                        className="w-12 h-8 bg-white rounded text-center text-sm mx-1"
                         keyboardType="number-pad"
-                        value={playerGoals[player.id] || ''}
-                        onChangeText={(v) => handleInputChange('goals', player.id, v)}
+                        value={player.goals}
+                        onChangeText={(v) => handleInputChange('A', player.player_id, 'goals', v)}
                         placeholder="0"
                         placeholderTextColor="#9CA3AF"
                       />
-                      <Text className="text-gray-500 text-xs mx-2">助攻</Text>
+                      <FontAwesome6 name="people-arrows" size={12} color="#2563EB" />
                       <TextInput
-                        className="w-12 h-8 bg-white rounded text-center text-sm"
+                        className="w-12 h-8 bg-white rounded text-center text-sm mx-1"
                         keyboardType="number-pad"
-                        value={playerAssists[player.id] || ''}
-                        onChangeText={(v) => handleInputChange('assists', player.id, v)}
+                        value={player.assists}
+                        onChangeText={(v) => handleInputChange('A', player.player_id, 'assists', v)}
                         placeholder="0"
                         placeholderTextColor="#9CA3AF"
                       />
@@ -415,30 +567,30 @@ export default function SupplementScreen() {
                 ))}
               </View>
 
-              {/* Blue Team */}
+              {/* Blue Team Stats */}
               <Text className="text-blue-700 font-bold mb-2">蓝队球员统计</Text>
               <View className="bg-blue-50 rounded-xl p-3">
-                {teams.team_b?.players?.map((player) => (
-                  <View key={`input-tb-${player.id}`} className="flex-row items-center justify-between py-2 border-b border-blue-100 last:border-0">
+                {teamB.map((player) => (
+                  <View key={`stat-tb-${player.player_id}`} className="flex-row items-center justify-between py-2 border-b border-blue-100 last:border-0">
                     <View className="flex-row items-center flex-1">
-                      <Text className="text-gray-900 text-sm">{player.name}</Text>
+                      <Text className="text-gray-900 text-sm">{player.player_name}</Text>
                     </View>
                     <View className="flex-row items-center">
-                      <Text className="text-gray-500 text-xs mr-2">进球</Text>
+                      <FontAwesome6 name="futbol" size={12} color="#F59E0B" />
                       <TextInput
-                        className="w-12 h-8 bg-white rounded text-center text-sm"
+                        className="w-12 h-8 bg-white rounded text-center text-sm mx-1"
                         keyboardType="number-pad"
-                        value={playerGoals[player.id] || ''}
-                        onChangeText={(v) => handleInputChange('goals', player.id, v)}
+                        value={player.goals}
+                        onChangeText={(v) => handleInputChange('B', player.player_id, 'goals', v)}
                         placeholder="0"
                         placeholderTextColor="#9CA3AF"
                       />
-                      <Text className="text-gray-500 text-xs mx-2">助攻</Text>
+                      <FontAwesome6 name="people-arrows" size={12} color="#2563EB" />
                       <TextInput
-                        className="w-12 h-8 bg-white rounded text-center text-sm"
+                        className="w-12 h-8 bg-white rounded text-center text-sm mx-1"
                         keyboardType="number-pad"
-                        value={playerAssists[player.id] || ''}
-                        onChangeText={(v) => handleInputChange('assists', player.id, v)}
+                        value={player.assists}
+                        onChangeText={(v) => handleInputChange('B', player.player_id, 'assists', v)}
                         placeholder="0"
                         placeholderTextColor="#9CA3AF"
                       />
