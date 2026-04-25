@@ -22,6 +22,9 @@ export default function RootLayout() {
         }}
       >
         <Stack.Screen name="(tabs)" options={{ title: "" }} />
+        <Stack.Screen name="supplement" />
+        <Stack.Screen name="create-game" />
+        <Stack.Screen name="game/[id]" />
       </Stack>
       <Toast />
     </Provider>

@@ -38,16 +38,50 @@ export async function getFinishedGames() {
   return response.json();
 }
 
+// 获取需要补录的比赛
+export async function getNeedSupplementGames() {
+  const response = await fetch(`${API_BASE}/api/v1/games/need-supplement`);
+  return response.json();
+}
+
 export async function getGame(id: number) {
   const response = await fetch(`${API_BASE}/api/v1/games/${id}`);
   return response.json();
 }
 
-export async function createGame(data: { title: string; game_date: string; location?: string; total_slots?: number }) {
+// 获取比赛详情（含分组和记录）
+export async function getGameDetail(id: number) {
+  const response = await fetch(`${API_BASE}/api/v1/games/${id}`);
+  return response.json();
+}
+
+export async function createGame(data: { 
+  title: string; 
+  game_date: string; 
+  location?: string; 
+  total_slots?: number;
+  status?: string;
+}) {
   const response = await fetch(`${API_BASE}/api/v1/games`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(data),
+  });
+  return response.json();
+}
+
+export async function updateGame(id: number, data: any) {
+  const response = await fetch(`${API_BASE}/api/v1/games/${id}`, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(data),
+  });
+  return response.json();
+}
+
+export async function deleteGame(id: number) {
+  const response = await fetch(`${API_BASE}/api/v1/games/${id}`, {
+    method: 'DELETE',
   });
   return response.json();
 }
@@ -110,12 +144,21 @@ export async function setCaptain(gameId: number, teamName: string, captainId: nu
   return response.json();
 }
 
-// 分数相关
-export async function recordScore(gameId: number, teamAScore: number, teamBScore: number) {
+// 分数和积分相关
+export async function recordScore(gameId: number, teamAScore: number, teamBScore: number, 
+  teamAGoals?: Record<number, number>, teamBGoals?: Record<number, number>,
+  teamAAssists?: Record<number, number>, teamBAssists?: Record<number, number>) {
   const response = await fetch(`${API_BASE}/api/v1/games/${gameId}/scores`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ team_a_score: teamAScore, team_b_score: teamBScore }),
+    body: JSON.stringify({ 
+      team_a_score: teamAScore, 
+      team_b_score: teamBScore,
+      team_a_goals: teamAGoals || {},
+      team_b_goals: teamBGoals || {},
+      team_a_assists: teamAAssists || {},
+      team_b_assists: teamBAssists || {},
+    }),
   });
   return response.json();
 }
@@ -133,6 +176,11 @@ export async function getGamePointsDetail(gameId: number) {
 // 统计相关
 export async function getTopScorers() {
   const response = await fetch(`${API_BASE}/api/v1/stats/top-scorers`);
+  return response.json();
+}
+
+export async function getTopAssists() {
+  const response = await fetch(`${API_BASE}/api/v1/stats/top-assists`);
   return response.json();
 }
 

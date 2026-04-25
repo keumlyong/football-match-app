@@ -11,26 +11,26 @@ app.use(express.urlencoded({ limit: '50mb', extended: true }));
 
 // ==================== 内存数据存储 ====================
 
-// 球员数据 - 添加积分字段
+// 球员数据 - 添加积分和助攻字段
 const players: any[] = [
-  { id: 1, name: '张三', phone: '13800138001', position: '前锋', total_games: 10, total_goals: 15, total_points: 30 },
-  { id: 2, name: '李四', phone: '13800138002', position: '中场', total_games: 12, total_goals: 8, total_points: 36 },
-  { id: 3, name: '王五', phone: '13800138003', position: '后卫', total_games: 11, total_goals: 3, total_points: 33 },
-  { id: 4, name: '赵六', phone: '13800138004', position: '守门员', total_games: 10, total_goals: 0, total_points: 30 },
-  { id: 5, name: '孙七', phone: '13800138005', position: '前锋', total_games: 9, total_goals: 12, total_points: 27 },
-  { id: 6, name: '周八', phone: '13800138006', position: '中场', total_games: 11, total_goals: 6, total_points: 33 },
-  { id: 7, name: '吴九', phone: '13800138007', position: '后卫', total_games: 10, total_goals: 2, total_points: 30 },
-  { id: 8, name: '郑十', phone: '13800138008', position: '中场', total_games: 8, total_goals: 5, total_points: 24 },
-  { id: 9, name: '陈一', phone: '13800138009', position: '前锋', total_games: 7, total_goals: 9, total_points: 21 },
-  { id: 10, name: '刘二', phone: '13800138010', position: '后卫', total_games: 10, total_goals: 1, total_points: 30 },
-  { id: 11, name: '杨明', phone: '13800138011', position: '守门员', total_games: 6, total_goals: 0, total_points: 18 },
-  { id: 12, name: '林海', phone: '13800138012', position: '中场', total_games: 8, total_goals: 4, total_points: 24 },
-  { id: 13, name: '黄强', phone: '13800138013', position: '前锋', total_games: 9, total_goals: 11, total_points: 27 },
-  { id: 14, name: '周杰', phone: '13800138014', position: '后卫', total_games: 7, total_goals: 2, total_points: 21 },
-  { id: 15, name: '吴涛', phone: '13800138015', position: '中场', total_games: 8, total_goals: 3, total_points: 24 },
+  { id: 1, name: '张三', phone: '13800138001', position: '前锋', total_games: 10, total_goals: 15, total_assists: 8, total_points: 30 },
+  { id: 2, name: '李四', phone: '13800138002', position: '中场', total_games: 12, total_goals: 8, total_assists: 12, total_points: 36 },
+  { id: 3, name: '王五', phone: '13800138003', position: '后卫', total_games: 11, total_goals: 3, total_assists: 5, total_points: 33 },
+  { id: 4, name: '赵六', phone: '13800138004', position: '守门员', total_games: 10, total_goals: 0, total_assists: 0, total_points: 30 },
+  { id: 5, name: '孙七', phone: '13800138005', position: '前锋', total_games: 9, total_goals: 12, total_assists: 6, total_points: 27 },
+  { id: 6, name: '周八', phone: '13800138006', position: '中场', total_games: 11, total_goals: 6, total_assists: 9, total_points: 33 },
+  { id: 7, name: '吴九', phone: '13800138007', position: '后卫', total_games: 10, total_goals: 2, total_assists: 3, total_points: 30 },
+  { id: 8, name: '郑十', phone: '13800138008', position: '中场', total_games: 8, total_goals: 5, total_assists: 7, total_points: 24 },
+  { id: 9, name: '陈一', phone: '13800138009', position: '前锋', total_games: 7, total_goals: 9, total_assists: 4, total_points: 21 },
+  { id: 10, name: '刘二', phone: '13800138010', position: '后卫', total_games: 10, total_goals: 1, total_assists: 2, total_points: 30 },
+  { id: 11, name: '杨明', phone: '13800138011', position: '守门员', total_games: 6, total_goals: 0, total_assists: 0, total_points: 18 },
+  { id: 12, name: '林海', phone: '13800138012', position: '中场', total_games: 8, total_goals: 4, total_assists: 6, total_points: 24 },
+  { id: 13, name: '黄强', phone: '13800138013', position: '前锋', total_games: 9, total_goals: 11, total_assists: 5, total_points: 27 },
+  { id: 14, name: '周杰', phone: '13800138014', position: '后卫', total_games: 7, total_goals: 2, total_assists: 4, total_points: 21 },
+  { id: 15, name: '吴涛', phone: '13800138015', position: '中场', total_games: 8, total_goals: 3, total_assists: 5, total_points: 24 },
 ];
 
-// 比赛数据
+// 比赛数据 - 添加 need_supplement 字段表示需要补录
 const games: any[] = [
   { 
     id: 1, 
@@ -77,7 +77,7 @@ const registrations: any[] = [
   { id: 12, game_id: 1, player_id: 12, status: 'registered', player_name: '林海', position: '中场' },
 ];
 
-// 队伍数据 - 添加 captain_id
+// 队伍数据
 const teams: any[] = [
   { id: 1, game_id: 2, team_name: '红队', score: 3, player_ids: [1, 3, 5, 7, 9, 11, 13, 15, 2], captain_id: 1 },
   { id: 2, game_id: 2, team_name: '蓝队', score: 2, player_ids: [2, 4, 6, 8, 10, 12, 14], captain_id: 2 },
@@ -85,7 +85,7 @@ const teams: any[] = [
   { id: 4, game_id: 3, team_name: '蓝队', score: 4, player_ids: [2, 4, 6, 8, 10, 12, 14, 15], captain_id: 2 },
 ];
 
-// 比赛记录 - 记录每场比赛的积分明细
+// 比赛记录
 const gameRecords: any[] = [
   { 
     id: 1, 
@@ -93,24 +93,24 @@ const gameRecords: any[] = [
     team_a_score: 3, 
     team_b_score: 2,
     team_a_players: [
-      { player_id: 1, points: 4, is_captain: true },  // 胜队+3 + 队长+1 = 4
-      { player_id: 3, points: 3 },
-      { player_id: 5, points: 3 },
-      { player_id: 7, points: 3 },
-      { player_id: 9, points: 3 },
-      { player_id: 11, points: 3 },
-      { player_id: 13, points: 3 },
-      { player_id: 15, points: 3 },
-      { player_id: 2, points: 3 },
+      { player_id: 1, goals: 2, assists: 1, points: 4, is_captain: true },
+      { player_id: 3, goals: 0, assists: 1, points: 3, is_captain: false },
+      { player_id: 5, goals: 1, assists: 0, points: 3, is_captain: false },
+      { player_id: 7, goals: 0, assists: 0, points: 3, is_captain: false },
+      { player_id: 9, goals: 0, assists: 1, points: 3, is_captain: false },
+      { player_id: 11, goals: 0, assists: 0, points: 3, is_captain: false },
+      { player_id: 13, goals: 0, assists: 1, points: 3, is_captain: false },
+      { player_id: 15, goals: 0, assists: 0, points: 3, is_captain: false },
+      { player_id: 2, goals: 0, assists: 1, points: 3, is_captain: false },
     ],
     team_b_players: [
-      { player_id: 2, points: 1, is_captain: true },  // 败队+0 + 队长+1 = 1
-      { player_id: 4, points: 0 },
-      { player_id: 6, points: 0 },
-      { player_id: 8, points: 0 },
-      { player_id: 10, points: 0 },
-      { player_id: 12, points: 0 },
-      { player_id: 14, points: 0 },
+      { player_id: 2, goals: 1, assists: 0, points: 1, is_captain: true },
+      { player_id: 4, goals: 0, assists: 0, points: 0, is_captain: false },
+      { player_id: 6, goals: 0, assists: 1, points: 0, is_captain: false },
+      { player_id: 8, goals: 1, assists: 0, points: 0, is_captain: false },
+      { player_id: 10, goals: 0, assists: 0, points: 0, is_captain: false },
+      { player_id: 12, goals: 0, assists: 0, points: 0, is_captain: false },
+      { player_id: 14, goals: 0, assists: 0, points: 0, is_captain: false },
     ]
   },
   { 
@@ -119,51 +119,45 @@ const gameRecords: any[] = [
     team_a_score: 1, 
     team_b_score: 4,
     team_a_players: [
-      { player_id: 1, points: 1, is_captain: true },  // 败队+0 + 队长+1 = 1
-      { player_id: 3, points: 0 },
-      { player_id: 5, points: 0 },
-      { player_id: 7, points: 0 },
-      { player_id: 9, points: 0 },
-      { player_id: 11, points: 0 },
-      { player_id: 13, points: 0 },
-      { player_id: 2, points: 0 },
+      { player_id: 1, goals: 1, assists: 0, points: 1, is_captain: true },
+      { player_id: 3, goals: 0, assists: 0, points: 0, is_captain: false },
+      { player_id: 5, goals: 0, assists: 1, points: 0, is_captain: false },
+      { player_id: 7, goals: 0, assists: 0, points: 0, is_captain: false },
+      { player_id: 9, goals: 0, assists: 0, points: 0, is_captain: false },
+      { player_id: 11, goals: 0, assists: 0, points: 0, is_captain: false },
+      { player_id: 13, goals: 0, assists: 0, points: 0, is_captain: false },
+      { player_id: 2, goals: 0, assists: 0, points: 0, is_captain: false },
     ],
     team_b_players: [
-      { player_id: 2, points: 4, is_captain: true },  // 胜队+3 + 队长+1 = 4
-      { player_id: 4, points: 3 },
-      { player_id: 6, points: 3 },
-      { player_id: 8, points: 3 },
-      { player_id: 10, points: 3 },
-      { player_id: 12, points: 3 },
-      { player_id: 14, points: 3 },
-      { player_id: 15, points: 3 },
+      { player_id: 2, goals: 2, assists: 1, points: 4, is_captain: true },
+      { player_id: 4, goals: 0, assists: 0, points: 3, is_captain: false },
+      { player_id: 6, goals: 1, assists: 1, points: 3, is_captain: false },
+      { player_id: 8, goals: 0, assists: 1, points: 3, is_captain: false },
+      { player_id: 10, goals: 0, assists: 0, points: 3, is_captain: false },
+      { player_id: 12, goals: 1, assists: 0, points: 3, is_captain: false },
+      { player_id: 14, goals: 0, assists: 0, points: 3, is_captain: false },
+      { player_id: 15, goals: 0, assists: 1, points: 3, is_captain: false },
     ]
   }
 ];
 
 // 健康检查
 app.get('/api/v1/health', (req, res) => {
-  console.log('Health check success');
   res.status(200).json({ status: 'ok' });
 });
 
 // ==================== 球员 API ====================
 
-// 获取所有球员
 app.get('/api/v1/players', (req, res) => {
   res.json(players);
 });
 
-// 获取单个球员
 app.get('/api/v1/players/:id', (req, res) => {
   const player = players.find(p => p.id === parseInt(req.params.id));
-  if (!player) {
-    return res.status(404).json({ error: 'Player not found' });
-  }
+  if (!player) return res.status(404).json({ error: 'Player not found' });
   res.json(player);
 });
 
-// 创建球员
 app.post('/api/v1/players', (req, res) => {
   const { name, phone, position } = req.body;
   const newPlayer = {
@@ -173,35 +167,29 @@ app.post('/api/v1/players', (req, res) => {
     position,
     total_games: 0,
     total_goals: 0,
+    total_assists: 0,
     total_points: 0
   };
   players.push(newPlayer);
   res.status(201).json(newPlayer);
 });
 
-// 更新球员
 app.put('/api/v1/players/:id', (req, res) => {
   const index = players.findIndex(p => p.id === parseInt(req.params.id));
-  if (index === -1) {
-    return res.status(404).json({ error: 'Player not found' });
-  }
+  if (index === -1) return res.status(404).json({ error: 'Player not found' });
   players[index] = { ...players[index], ...req.body };
   res.json(players[index]);
 });
 
-// 删除球员
 app.delete('/api/v1/players/:id', (req, res) => {
   const index = players.findIndex(p => p.id === parseInt(req.params.id));
-  if (index === -1) {
-    return res.status(404).json({ error: 'Player not found' });
-  }
+  if (index === -1) return res.status(404).json({ error: 'Player not found' });
   players.splice(index, 1);
   res.json({ message: 'Player deleted successfully' });
 });
 
 // ==================== 比赛 API ====================
 
-// 获取所有比赛
 app.get('/api/v1/games', (req, res) => {
   res.json(games.map(g => ({
     ...g,
@@ -227,49 +215,67 @@ app.get('/api/v1/games/finished', (req, res) => {
     const gameTeams = teams.filter(t => t.game_id === g.id);
     const teamA = gameTeams.find(t => t.team_name === '红队');
     const teamB = gameTeams.find(t => t.team_name === '蓝队');
+    const hasRecord = gameRecords.some(r => r.game_id === g.id);
     return {
       ...g,
       registered_count: registrations.filter(r => r.game_id === g.id).length,
       team_a_score: teamA?.score,
       team_b_score: teamB?.score,
       team_a_captain_id: teamA?.captain_id,
-      team_b_captain_id: teamB?.captain_id
+      team_b_captain_id: teamB?.captain_id,
+      has_record: hasRecord,
+      has_teams: gameTeams.length > 0
     };
   }));
 });
 
-// 获取单个比赛
+// 获取需要补录的比赛（已结束但没有分数记录）
+app.get('/api/v1/games/need-supplement', (req, res) => {
+  const supplementGames = games
+    .filter(g => g.status === 'finished' && !gameRecords.some(r => r.game_id === g.id))
+    .map(g => ({
+      ...g,
+      registered_count: registrations.filter(r => r.game_id === g.id).length,
+      has_teams: teams.some(t => t.game_id === g.id)
+    }));
+  res.json(supplementGames);
+});
+
+// 获取单个比赛（含分组详情）
 app.get('/api/v1/games/:id', (req, res) => {
   const game = games.find(g => g.id === parseInt(req.params.id));
-  if (!game) {
-    return res.status(404).json({ error: 'Game not found' });
-  }
+  if (!game) return res.status(404).json({ error: 'Game not found' });
+  
   const gameRegistrations = registrations
     .filter(r => r.game_id === game.id)
     .map(r => {
       const player = players.find(p => p.id === r.player_id);
       return { ...r, name: player?.name, position: player?.position };
     });
+  
   const gameTeams = teams.filter(t => t.game_id === game.id);
+  const record = gameRecords.find(r => r.game_id === game.id);
+  
   res.json({
     ...game,
     registrations: gameRegistrations,
     teams: gameTeams.map(t => ({
       ...t,
       players: t.player_ids.map((pid: number) => players.find(p => p.id === pid)).filter(Boolean)
-    }))
+    })),
+    record: record || null
   });
 });
 
-// 创建比赛
+// 创建新比赛
 app.post('/api/v1/games', (req, res) => {
-  const { title, game_date, location, total_slots } = req.body;
+  const { title, game_date, location, total_slots, status } = req.body;
   const newGame = {
     id: games.length + 1,
     title,
     game_date,
     location,
-    status: 'upcoming',
+    status: status || 'upcoming',
     total_slots: total_slots || 22,
     registered_count: 0
   };
@@ -280,9 +286,7 @@ app.post('/api/v1/games', (req, res) => {
 // 更新比赛
 app.put('/api/v1/games/:id', (req, res) => {
   const index = games.findIndex(g => g.id === parseInt(req.params.id));
-  if (index === -1) {
-    return res.status(404).json({ error: 'Game not found' });
-  }
+  if (index === -1) return res.status(404).json({ error: 'Game not found' });
   games[index] = { ...games[index], ...req.body };
   res.json(games[index]);
 });
@@ -290,39 +294,33 @@ app.put('/api/v1/games/:id', (req, res) => {
 // 删除比赛
 app.delete('/api/v1/games/:id', (req, res) => {
   const index = games.findIndex(g => g.id === parseInt(req.params.id));
-  if (index === -1) {
-    return res.status(404).json({ error: 'Game not found' });
-  }
+  if (index === -1) return res.status(404).json({ error: 'Game not found' });
   games.splice(index, 1);
-  // 删除相关的报名和队伍
+  // 清理相关数据
   const filteredRegs = registrations.filter(r => r.game_id !== parseInt(req.params.id));
   registrations.length = 0;
   registrations.push(...filteredRegs);
   const filteredTeams = teams.filter(t => t.game_id !== parseInt(req.params.id));
   teams.length = 0;
   teams.push(...filteredTeams);
+  const filteredRecords = gameRecords.filter(r => r.game_id !== parseInt(req.params.id));
+  gameRecords.length = 0;
+  gameRecords.push(...filteredRecords);
   res.json({ message: 'Game deleted successfully' });
 });
 
 // ==================== 报名 API ====================
 
-// 报名参加比赛
 app.post('/api/v1/games/:id/register', (req, res) => {
   const { player_id } = req.body;
   const gameId = parseInt(req.params.id);
   const game = games.find(g => g.id === gameId);
   
-  if (!game) {
-    return res.status(404).json({ error: 'Game not found' });
-  }
-  if (game.status !== 'upcoming') {
-    return res.status(400).json({ error: 'Cannot register for this game' });
-  }
+  if (!game) return res.status(404).json({ error: 'Game not found' });
+  if (game.status !== 'upcoming') return res.status(400).json({ error: 'Cannot register for this game' });
   
   const existingReg = registrations.find(r => r.game_id === gameId && r.player_id === player_id);
-  if (existingReg) {
-    return res.status(400).json({ error: 'Already registered' });
-  }
+  if (existingReg) return res.status(400).json({ error: 'Already registered' });
   
   const player = players.find(p => p.id === player_id);
   const newReg = {
@@ -337,20 +335,15 @@ app.post('/api/v1/games/:id/register', (req, res) => {
   res.status(201).json(newReg);
 });
 
-// 取消报名
 app.delete('/api/v1/games/:id/register/:playerId', (req, res) => {
   const gameId = parseInt(req.params.id);
   const playerId = parseInt(req.params.playerId);
   const index = registrations.findIndex(r => r.game_id === gameId && r.player_id === playerId);
-  
-  if (index === -1) {
-    return res.status(404).json({ error: 'Registration not found' });
-  }
+  if (index === -1) return res.status(404).json({ error: 'Registration not found' });
   registrations.splice(index, 1);
   res.json({ message: 'Registration cancelled successfully' });
 });
 
-// 获取比赛报名列表
 app.get('/api/v1/games/:id/registrations', (req, res) => {
   const gameId = parseInt(req.params.id);
   const gameRegistrations = registrations
@@ -364,12 +357,10 @@ app.get('/api/v1/games/:id/registrations', (req, res) => {
 
 // ==================== 分组 API ====================
 
-// 创建分组（手动设置队长）
 app.post('/api/v1/games/:id/groups', (req, res) => {
   const gameId = parseInt(req.params.id);
   const { team_a_players, team_b_players, team_a_captain, team_b_captain } = req.body;
   
-  // 删除旧分组
   const filteredTeams = teams.filter(t => t.game_id !== gameId);
   teams.length = 0;
   teams.push(...filteredTeams);
@@ -410,7 +401,6 @@ app.post('/api/v1/games/:id/groups', (req, res) => {
   });
 });
 
-// 自动随机分组（随机选择队长）
 app.post('/api/v1/games/:id/auto-group', (req, res) => {
   const gameId = parseInt(req.params.id);
   const gameRegistrations = registrations.filter(r => r.game_id === gameId);
@@ -420,17 +410,14 @@ app.post('/api/v1/games/:id/auto-group', (req, res) => {
     return res.status(400).json({ error: 'Not enough players to form teams' });
   }
   
-  // 随机打乱
   const shuffled = [...playerIds].sort(() => Math.random() - 0.5);
   const mid = Math.floor(shuffled.length / 2);
   const team_a_players = shuffled.slice(0, mid);
   const team_b_players = shuffled.slice(mid);
   
-  // 随机选择队长（每队第一个球员）
   const team_a_captain = team_a_players[0];
   const team_b_captain = team_b_players[0];
   
-  // 删除旧分组
   const filteredTeams = teams.filter(t => t.game_id !== gameId);
   teams.length = 0;
   teams.push(...filteredTeams);
@@ -471,7 +458,6 @@ app.post('/api/v1/games/:id/auto-group', (req, res) => {
   });
 });
 
-// 获取分组
 app.get('/api/v1/games/:id/teams', (req, res) => {
   const gameId = parseInt(req.params.id);
   const gameTeams = teams.filter(t => t.game_id === gameId);
@@ -500,18 +486,14 @@ app.get('/api/v1/games/:id/teams', (req, res) => {
   res.json(result);
 });
 
-// 设置队长
 app.put('/api/v1/games/:id/teams/:teamName/captain', (req, res) => {
   const gameId = parseInt(req.params.id);
   const { teamName } = req.params;
   const { captain_id } = req.body;
   
   const team = teams.find(t => t.game_id === gameId && t.team_name === teamName);
-  if (!team) {
-    return res.status(404).json({ error: 'Team not found' });
-  }
+  if (!team) return res.status(404).json({ error: 'Team not found' });
   
-  // 验证 captain_id 是否在队伍中
   if (!team.player_ids.includes(captain_id)) {
     return res.status(400).json({ error: 'Captain must be a team member' });
   }
@@ -520,14 +502,13 @@ app.put('/api/v1/games/:id/teams/:teamName/captain', (req, res) => {
   res.json({ success: true, captain_id, team_name: teamName });
 });
 
-// ==================== 分数 API ====================
+// ==================== 分数和积分 API ====================
 
-// 记录比分并计算积分
+// 记录比分和积分（支持补录）
 app.post('/api/v1/games/:id/scores', (req, res) => {
   const gameId = parseInt(req.params.id);
-  const { team_a_score, team_b_score } = req.body;
+  const { team_a_score, team_b_score, team_a_goals, team_b_goals, team_a_assists, team_b_assists } = req.body;
   
-  // 获取球队
   const gameTeams = teams.filter(t => t.game_id === gameId);
   const teamA = gameTeams.find(t => t.team_name === '红队');
   const teamB = gameTeams.find(t => t.team_name === '蓝队');
@@ -541,9 +522,9 @@ app.post('/api/v1/games/:id/scores', (req, res) => {
   teamB.score = team_b_score;
   
   // 计算积分
-  const WIN_POINTS = 3;    // 胜队积分
-  const DRAW_POINTS = 1;   // 平局积分
-  const CAPTAIN_BONUS = 1; // 队长额外积分
+  const WIN_POINTS = 3;
+  const DRAW_POINTS = 1;
+  const CAPTAIN_BONUS = 1;
   
   const teamARecord: any[] = [];
   const teamBRecord: any[] = [];
@@ -552,46 +533,60 @@ app.post('/api/v1/games/:id/scores', (req, res) => {
   let bPoints = DRAW_POINTS;
   
   if (team_a_score > team_b_score) {
-    // 红队胜
     aPoints = WIN_POINTS;
     bPoints = 0;
   } else if (team_b_score > team_a_score) {
-    // 蓝队胜
     aPoints = 0;
     bPoints = WIN_POINTS;
   }
-  // 平局保持 DRAW_POINTS
   
-  // 计算红队积分
+  // 处理红队进球和助攻
   for (const pid of teamA.player_ids) {
     let points = aPoints;
     if (pid === teamA.captain_id) {
       points += CAPTAIN_BONUS;
     }
-    teamARecord.push({ player_id: pid, points, is_captain: pid === teamA.captain_id });
     
-    // 更新球员总积分
+    const goals = team_a_goals?.[pid] || 0;
+    const assists = team_a_assists?.[pid] || 0;
+    
+    teamARecord.push({ player_id: pid, goals, assists, points, is_captain: pid === teamA.captain_id });
+    
+    // 更新球员统计
     const player = players.find(p => p.id === pid);
     if (player) {
       player.total_points = (player.total_points || 0) + points;
+      player.total_goals = (player.total_goals || 0) + goals;
+      player.total_assists = (player.total_assists || 0) + assists;
       player.total_games = (player.total_games || 0) + 1;
     }
   }
   
-  // 计算蓝队积分
+  // 处理蓝队进球和助攻
   for (const pid of teamB.player_ids) {
     let points = bPoints;
     if (pid === teamB.captain_id) {
       points += CAPTAIN_BONUS;
     }
-    teamBRecord.push({ player_id: pid, points, is_captain: pid === teamB.captain_id });
     
-    // 更新球员总积分
+    const goals = team_b_goals?.[pid] || 0;
+    const assists = team_b_assists?.[pid] || 0;
+    
+    teamBRecord.push({ player_id: pid, goals, assists, points, is_captain: pid === teamB.captain_id });
+    
     const player = players.find(p => p.id === pid);
     if (player) {
       player.total_points = (player.total_points || 0) + points;
+      player.total_goals = (player.total_goals || 0) + goals;
+      player.total_assists = (player.total_assists || 0) + assists;
       player.total_games = (player.total_games || 0) + 1;
     }
+  }
+  
+  // 删除旧记录（如果是补录）
+  const existingIndex = gameRecords.findIndex(r => r.game_id === gameId);
+  if (existingIndex !== -1) {
+    gameRecords.splice(existingIndex, 1);
   }
   
   // 保存比赛记录
@@ -619,12 +614,9 @@ app.post('/api/v1/games/:id/scores', (req, res) => {
   });
 });
 
-// 获取比赛比分
 app.get('/api/v1/games/:id/scores', (req, res) => {
   const gameId = parseInt(req.params.id);
   const gameTeams = teams.filter(t => t.game_id === gameId);
-  
-  // 获取比赛记录
   const record = gameRecords.find(r => r.game_id === gameId);
   
   res.json({
@@ -633,7 +625,6 @@ app.get('/api/v1/games/:id/scores', (req, res) => {
   });
 });
 
-// 获取比赛积分明细
 app.get('/api/v1/games/:id/points-detail', (req, res) => {
   const gameId = parseInt(req.params.id);
   const record = gameRecords.find(r => r.game_id === gameId);
@@ -642,15 +633,14 @@ app.get('/api/v1/games/:id/points-detail', (req, res) => {
     return res.status(404).json({ error: 'No record found for this game' });
   }
   
-  // 获取球员详细信息
   const teamAPlayers = record.team_a_players.map((p: any) => {
     const player = players.find(pl => pl.id === p.player_id);
-    return { ...player, points: p.points, is_captain: p.is_captain };
+    return { ...player, goals: p.goals, assists: p.assists, points: p.points, is_captain: p.is_captain };
   });
   
   const teamBPlayers = record.team_b_players.map((p: any) => {
     const player = players.find(pl => pl.id === p.player_id);
-    return { ...player, points: p.points, is_captain: p.is_captain };
+    return { ...player, goals: p.goals, assists: p.assists, points: p.points, is_captain: p.is_captain };
   });
   
   res.json({
@@ -664,7 +654,6 @@ app.get('/api/v1/games/:id/points-detail', (req, res) => {
 
 // ==================== 统计 API ====================
 
-// 获取球员统计
 app.get('/api/v1/stats/players', (req, res) => {
   const stats = players.map(p => ({
     ...p,
@@ -674,7 +663,6 @@ app.get('/api/v1/stats/players', (req, res) => {
   res.json(stats);
 });
 
-// 获取射手榜
 app.get('/api/v1/stats/top-scorers', (req, res) => {
   const topScorers = [...players]
     .sort((a, b) => b.total_goals - a.total_goals)
@@ -682,7 +670,13 @@ app.get('/api/v1/stats/top-scorers', (req, res) => {
   res.json(topScorers);
 });
 
-// 获取积分榜
+app.get('/api/v1/stats/top-assists', (req, res) => {
+  const topAssists = [...players]
+    .sort((a, b) => (b.total_assists || 0) - (a.total_assists || 0))
+    .slice(0, 10);
+  res.json(topAssists);
+});
+
 app.get('/api/v1/stats/top-points', (req, res) => {
   const topPoints = [...players]
     .sort((a, b) => (b.total_points || 0) - (a.total_points || 0))

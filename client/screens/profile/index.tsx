@@ -4,7 +4,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useFocusEffect } from 'expo-router';
 import { FontAwesome6 } from '@expo/vector-icons';
 import { Screen } from '@/components/Screen';
-import { getPlayers, getTopScorers, createPlayer, getPlayerStats, getTopPoints } from '@/utils/api';
+import { getPlayers, getTopScorers, createPlayer, getPlayerStats, getTopPoints, getTopAssists } from '@/utils/api';
 
 interface Player {
   id: number;
@@ -13,17 +13,19 @@ interface Player {
   position: string;
   total_games: number;
   total_goals: number;
+  total_assists?: number;
   total_points: number;
   games_played?: number;
 }
 
-type TabType = 'points' | 'scorers' | 'players';
+type TabType = 'points' | 'scorers' | 'assists' | 'players';
 
 export default function ProfileScreen() {
   const insets = useSafeAreaInsets();
   const [players, setPlayers] = useState<Player[]>([]);
   const [topScorers, setTopScorers] = useState<Player[]>([]);
   const [topPoints, setTopPoints] = useState<Player[]>([]);
+  const [topAssists, setTopAssists] = useState<Player[]>([]);
   const [modalVisible, setModalVisible] = useState(false);
   const [newPlayerName, setNewPlayerName] = useState('');
   const [newPlayerPhone, setNewPlayerPhone] = useState('');
@@ -35,14 +37,16 @@ export default function ProfileScreen() {
 
   const fetchData = async () => {
     try {
-      const [playersData, scorersData, pointsData] = await Promise.all([
+      const [playersData, scorersData, pointsData, assistsData] = await Promise.all([
         getPlayerStats(),
         getTopScorers(),
         getTopPoints(),
+        getTopAssists(),
       ]);
       setPlayers(playersData);
       setTopScorers(scorersData);
       setTopPoints(pointsData);
+      setTopAssists(assistsData);
     } catch (error) {
       console.error('Failed to fetch data:', error);
     }
@@ -193,6 +197,49 @@ export default function ProfileScreen() {
           </View>
         );
 
+      case 'assists':
+        return (
+          <View className="bg-white rounded-2xl overflow-hidden shadow-sm">
+            {topAssists.length === 0 ? (
+              <View className="py-12 items-center">
+                <FontAwesome6 name="people-arrows" size={40} color="#D1D5DB" />
+                <Text className="text-gray-400 mt-3">暂无助攻数据</Text>
+              </View>
+            ) : (
+              topAssists.map((player, index) => (
+                <View
+                  key={player.id}
+                  className="flex-row items-center p-4 border-b border-gray-100 last:border-0"
+                >
+                  <View className={`w-8 h-8 rounded-full items-center justify-center mr-3 ${getMedalColor(index)}`}>
+                    <Text className="font-bold text-sm">
+                      {index + 1}
+                    </Text>
+                  </View>
+                  <View className="w-10 h-10 bg-blue-100 rounded-full items-center justify-center mr-3">
+                    <Text className="text-blue-700 font-bold">{player.name?.[0]}</Text>
+                  </View>
+                  <View className="flex-1">
+                    <View className="flex-row items-center">
+                      <Text className="text-gray-900 font-medium">{player.name}</Text>
+                      <View className={`px-1.5 py-0.5 rounded ml-2 ${getPositionColor(player.position)}`}>
+                        <Text className="text-xs">{player.position}</Text>
+                      </View>
+                    </View>
+                    <Text className="text-gray-400 text-xs mt-0.5">
+                      出场{player.total_games}场 · {player.total_points || 0}分
+                    </Text>
+                  </View>
+                  <View className="flex-row items-center">
+                    <FontAwesome6 name="people-arrows" size={16} color="#2563EB" />
+                    <Text className="text-gray-900 font-bold text-lg ml-1">{player.total_assists || 0}</Text>
+                  </View>
+                </View>
+              ))
+            )}
+          </View>
+        );
+
       case 'players':
         return (
           <View className="bg-white rounded-2xl overflow-hidden shadow-sm">
@@ -267,7 +314,7 @@ export default function ProfileScreen() {
               className={`flex-1 py-2.5 rounded-lg ${activeTab === 'points' ? 'bg-emerald-600' : ''}`}
               onPress={() => setActiveTab('points')}
             >
-              <Text className={`text-center font-medium ${activeTab === 'points' ? 'text-white' : 'text-gray-600'}`}>
+              <Text className={`text-center font-medium text-xs ${activeTab === 'points' ? 'text-white' : 'text-gray-600'}`}>
                 积分榜
               </Text>
             </TouchableOpacity>
@@ -275,15 +322,23 @@ export default function ProfileScreen() {
               className={`flex-1 py-2.5 rounded-lg ${activeTab === 'scorers' ? 'bg-emerald-600' : ''}`}
               onPress={() => setActiveTab('scorers')}
             >
-              <Text className={`text-center font-medium ${activeTab === 'scorers' ? 'text-white' : 'text-gray-600'}`}>
+              <Text className={`text-center font-medium text-xs ${activeTab === 'scorers' ? 'text-white' : 'text-gray-600'}`}>
                 射手榜
+              </Text>
+            </TouchableOpacity>
+            <TouchableOpacity
+              className={`flex-1 py-2.5 rounded-lg ${activeTab === 'assists' ? 'bg-emerald-600' : ''}`}
+              onPress={() => setActiveTab('assists')}
+            >
+              <Text className={`text-center font-medium text-xs ${activeTab === 'assists' ? 'text-white' : 'text-gray-600'}`}>
+                助攻榜
               </Text>
             </TouchableOpacity>
             <TouchableOpacity
               className={`flex-1 py-2.5 rounded-lg ${activeTab === 'players' ? 'bg-emerald-600' : ''}`}
               onPress={() => setActiveTab('players')}
             >
-              <Text className={`text-center font-medium ${activeTab === 'players' ? 'text-white' : 'text-gray-600'}`}>
+              <Text className={`text-center font-medium text-xs ${activeTab === 'players' ? 'text-white' : 'text-gray-600'}`}>
                 球员列表
               </Text>
             </TouchableOpacity>
