@@ -21,6 +21,14 @@ interface Player {
   position: string;
 }
 
+interface Team {
+  team_name: string;
+  players: (Player & { is_captain?: boolean })[];
+  captain_id?: number;
+  player_ids: number[];
+  score?: number;
+}
+
 interface GameDetail {
   id: number;
   title: string;
@@ -29,16 +37,7 @@ interface GameDetail {
   status: string;
   score_a?: number;
   score_b?: number;
-  teams?: {
-    team_a?: {
-      players: (Player & { is_captain?: boolean })[];
-      captain_id?: number;
-    };
-    team_b?: {
-      players: (Player & { is_captain?: boolean })[];
-      captain_id?: number;
-    };
-  };
+  teams?: Team[];
   record?: {
     team_a_players: PlayerRecord[];
     team_b_players: PlayerRecord[];
@@ -106,6 +105,15 @@ export default function GameDetailScreen() {
     const records = team === 'A' ? game.record.team_a_players : game.record.team_b_players;
     return records.find(r => r.player_id === playerId);
   };
+
+  // 获取红队数据（teams[0]）
+  const getTeamA = () => game?.teams?.[0];
+  // 获取蓝队数据（teams[1]）
+  const getTeamB = () => game?.teams?.[1];
+  
+  // 获取比分
+  const getScoreA = () => getTeamA()?.score ?? '-';
+  const getScoreB = () => getTeamB()?.score ?? '-';
 
   const handleDelete = () => {
     const gameId = game?.id;
@@ -208,7 +216,7 @@ export default function GameDetailScreen() {
                 </View>
                 <Text className="text-gray-700 font-medium mt-2">红队</Text>
                 <Text className="text-4xl font-bold text-red-600 mt-1">
-                  {game.score_a ?? '-'}
+                  {getScoreA()}
                 </Text>
               </View>
 
@@ -216,7 +224,7 @@ export default function GameDetailScreen() {
               <View className="items-center px-4">
                 <Text className="text-gray-400 text-sm">VS</Text>
                 <View className="mt-2">
-                  {getResultBadge(game.status, game.score_a, game.score_b)}
+                  {getResultBadge(game.status, typeof getScoreA() === 'number' ? getScoreA() as number : undefined, typeof getScoreB() === 'number' ? getScoreB() as number : undefined)}
                 </View>
               </View>
 
@@ -227,7 +235,7 @@ export default function GameDetailScreen() {
                 </View>
                 <Text className="text-gray-700 font-medium mt-2">蓝队</Text>
                 <Text className="text-4xl font-bold text-blue-600 mt-1">
-                  {game.score_b ?? '-'}
+                  {getScoreB()}
                 </Text>
               </View>
             </View>
@@ -241,15 +249,15 @@ export default function GameDetailScreen() {
               <View className="w-3 h-3 rounded-full bg-red-500 mr-2" />
               <Text className="text-gray-700 font-bold">红队阵容</Text>
               <View className="ml-2 bg-red-100 px-2 py-0.5 rounded-full">
-                <Text className="text-red-700 text-xs">{game.teams?.team_a?.players?.length || 0}人</Text>
+                <Text className="text-red-700 text-xs">{getTeamA()?.players?.length || 0}人</Text>
               </View>
             </View>
             
-            {game.teams?.team_a?.players && game.teams.team_a.players.length > 0 ? (
+            {getTeamA()?.players && getTeamA()!.players.length > 0 ? (
               <View className="space-y-2">
-                {game.teams.team_a.players.map((player) => {
+                {getTeamA()!.players.map((player) => {
                   const record = getPlayerRecord(player.id, 'A');
-                  const isCaptain = player.id === game.teams?.team_a?.captain_id;
+                  const isCaptain = player.id === getTeamA()?.captain_id;
                   return (
                     <View
                       key={player.id}
@@ -315,15 +323,15 @@ export default function GameDetailScreen() {
               <View className="w-3 h-3 rounded-full bg-blue-500 mr-2" />
               <Text className="text-gray-700 font-bold">蓝队阵容</Text>
               <View className="ml-2 bg-blue-100 px-2 py-0.5 rounded-full">
-                <Text className="text-blue-700 text-xs">{game.teams?.team_b?.players?.length || 0}人</Text>
+                <Text className="text-blue-700 text-xs">{getTeamB()?.players?.length || 0}人</Text>
               </View>
             </View>
             
-            {game.teams?.team_b?.players && game.teams.team_b.players.length > 0 ? (
+            {getTeamB()?.players && getTeamB()!.players.length > 0 ? (
               <View className="space-y-2">
-                {game.teams.team_b.players.map((player) => {
+                {getTeamB()!.players.map((player) => {
                   const record = getPlayerRecord(player.id, 'B');
-                  const isCaptain = player.id === game.teams?.team_b?.captain_id;
+                  const isCaptain = player.id === getTeamB()?.captain_id;
                   return (
                     <View
                       key={player.id}
