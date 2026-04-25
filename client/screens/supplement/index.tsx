@@ -354,26 +354,26 @@ export default function SupplementScreen() {
         {sourceTeam === 'U' && (
           <>
             <TouchableOpacity 
-              className="w-14 h-8 bg-red-100 rounded-lg items-center justify-center mr-1"
+              className="w-8 h-8 bg-red-100 rounded-lg items-center justify-center mr-1"
               onPress={() => movePlayerToTeam(player, sourceTeam, 'A')}
             >
-              <Text className="text-red-600 text-xs font-medium">转红队</Text>
+              <FontAwesome6 name="chevron-left" size={16} color="#DC2626" />
             </TouchableOpacity>
             <TouchableOpacity 
-              className="w-14 h-8 bg-blue-100 rounded-lg items-center justify-center"
+              className="w-8 h-8 bg-blue-100 rounded-lg items-center justify-center"
               onPress={() => movePlayerToTeam(player, sourceTeam, 'B')}
             >
-              <Text className="text-blue-600 text-xs font-medium">转蓝队</Text>
+              <FontAwesome6 name="chevron-right" size={16} color="#2563EB" />
             </TouchableOpacity>
           </>
         )}
         {sourceTeam === 'A' && (
           <>
             <TouchableOpacity 
-              className="w-14 h-8 bg-blue-100 rounded-lg items-center justify-center mr-1"
+              className="w-8 h-8 bg-blue-100 rounded-lg items-center justify-center mr-1"
               onPress={() => movePlayerToTeam(player, sourceTeam, 'B')}
             >
-              <Text className="text-blue-600 text-xs font-medium">转蓝队</Text>
+              <FontAwesome6 name="chevron-right" size={16} color="#2563EB" />
             </TouchableOpacity>
             <TouchableOpacity 
               className="w-8 h-8 bg-gray-100 rounded-lg items-center justify-center mr-1"
@@ -392,10 +392,10 @@ export default function SupplementScreen() {
         {sourceTeam === 'B' && (
           <>
             <TouchableOpacity 
-              className="w-14 h-8 bg-red-100 rounded-lg items-center justify-center mr-1"
+              className="w-8 h-8 bg-red-100 rounded-lg items-center justify-center mr-1"
               onPress={() => movePlayerToTeam(player, sourceTeam, 'A')}
             >
-              <Text className="text-red-600 text-xs font-medium">转红队</Text>
+              <FontAwesome6 name="chevron-left" size={16} color="#DC2626" />
             </TouchableOpacity>
             <TouchableOpacity 
               className="w-8 h-8 bg-gray-100 rounded-lg items-center justify-center mr-1"
