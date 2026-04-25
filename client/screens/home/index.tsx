@@ -1,4 +1,4 @@
-import { useEffect, useState, useCallback } from 'react';
+import { useState, useCallback } from 'react';
 import { View, Text, ScrollView, TouchableOpacity, RefreshControl, Alert } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useFocusEffect } from 'expo-router';
@@ -153,13 +153,13 @@ export default function HomeScreen() {
                 </TouchableOpacity>
               </View>
             ) : (
-              upcomingGames.map((game) => (
+              upcomingGames.map((game, index) => (
                 <View
                   key={game.id}
-                  className="flex-row items-center bg-gray-50 rounded-xl mb-3 last:mb-0 overflow-hidden"
+                  className={`bg-gray-50 rounded-xl ${index === upcomingGames.length - 1 ? '' : 'mb-3'} overflow-hidden`}
                 >
                   <TouchableOpacity 
-                    className="flex-row items-center flex-1 p-3"
+                    className="flex-row items-center p-3"
                     activeOpacity={0.7}
                     onPress={() => router.push(`/game/${game.id}`)}
                   >
@@ -185,10 +185,11 @@ export default function HomeScreen() {
                     </View>
                   </TouchableOpacity>
                   <TouchableOpacity
-                    className="w-14 h-full bg-red-50 items-center justify-center"
+                    className="flex-row items-center justify-center py-2 bg-red-50"
                     onPress={() => handleDeleteGame(game)}
                   >
-                    <FontAwesome6 name="trash" size={20} color="#DC2626" />
+                    <FontAwesome6 name="trash" size={16} color="#DC2626" />
+                    <Text className="text-red-500 text-xs ml-2">删除</Text>
                   </TouchableOpacity>
                 </View>
               ))
@@ -214,13 +215,13 @@ export default function HomeScreen() {
             </View>
           ) : (
             <View className="bg-white rounded-2xl p-4 shadow-lg">
-              {finishedGames.map((game) => (
+              {finishedGames.map((game, index) => (
                 <View
                   key={game.id}
-                  className="flex-row items-center bg-gray-50 rounded-xl mb-3 last:mb-0 overflow-hidden"
+                  className={`bg-gray-50 rounded-xl ${index === finishedGames.length - 1 ? '' : 'mb-3'} overflow-hidden`}
                 >
                   <TouchableOpacity 
-                    className="flex-row items-center flex-1 p-3"
+                    className="flex-row items-center p-3"
                     activeOpacity={0.7}
                     onPress={() => router.push(`/game/${game.id}`)}
                   >
@@ -245,10 +246,11 @@ export default function HomeScreen() {
                     </View>
                   </TouchableOpacity>
                   <TouchableOpacity
-                    className="w-12 h-full items-center justify-center"
+                    className="flex-row items-center justify-center py-2 bg-red-50"
                     onPress={() => handleDeleteGame(game)}
                   >
-                    <FontAwesome6 name="trash" size={18} color="#DC2626" />
+                    <FontAwesome6 name="trash" size={16} color="#DC2626" />
+                    <Text className="text-red-500 text-xs ml-2">删除</Text>
                   </TouchableOpacity>
                 </View>
               ))}
