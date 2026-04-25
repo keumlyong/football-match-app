@@ -156,10 +156,11 @@ export default function HomeScreen() {
               upcomingGames.map((game) => (
                 <View
                   key={game.id}
-                  className="flex-row items-center p-3 bg-gray-50 rounded-xl mb-3 last:mb-0"
+                  className="flex-row items-center bg-gray-50 rounded-xl mb-3 last:mb-0 overflow-hidden"
                 >
                   <TouchableOpacity 
-                    className="flex-row items-center flex-1"
+                    className="flex-row items-center flex-1 p-3"
+                    activeOpacity={0.7}
                     onPress={() => router.push(`/game/${game.id}`)}
                   >
                     <View className="w-12 h-12 bg-emerald-100 rounded-xl items-center justify-center">
@@ -176,7 +177,7 @@ export default function HomeScreen() {
                         <Text className="text-gray-500 text-sm ml-1">{game.location}</Text>
                       </View>
                     </View>
-                    <View className="items-end">
+                    <View className="items-end mr-2">
                       <View className="bg-orange-100 px-2 py-1 rounded-full">
                         <Text className="text-orange-600 text-xs font-medium">{getDaysUntil(game.game_date)}</Text>
                       </View>
@@ -184,11 +185,10 @@ export default function HomeScreen() {
                     </View>
                   </TouchableOpacity>
                   <TouchableOpacity
-                    className="w-12 h-12 items-center justify-center"
+                    className="w-14 h-full bg-red-50 items-center justify-center"
                     onPress={() => handleDeleteGame(game)}
-                    hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
                   >
-                    <FontAwesome6 name="trash" size={18} color="#DC2626" />
+                    <FontAwesome6 name="trash" size={20} color="#DC2626" />
                   </TouchableOpacity>
                 </View>
               ))
@@ -216,14 +216,15 @@ export default function HomeScreen() {
             finishedGames.map((game) => (
               <View
                 key={game.id}
-                className="bg-white rounded-2xl p-4 mb-3 shadow-sm"
+                className="flex-row items-start bg-white rounded-2xl mb-3 shadow-sm overflow-hidden"
               >
-                <View className="flex-row items-center justify-between mb-3">
-                  <TouchableOpacity 
-                    className="flex-1"
-                    onPress={() => router.push(`/game/${game.id}`)}
-                  >
-                    <View className="flex-row items-center">
+                <TouchableOpacity 
+                  className="flex-1 p-4"
+                  activeOpacity={0.7}
+                  onPress={() => router.push(`/game/${game.id}`)}
+                >
+                  <View className="flex-row items-center justify-between mb-2">
+                    <View className="flex-row items-center flex-1">
                       <Text className="font-semibold text-gray-900">{game.title}</Text>
                       {game.has_teams && !game.has_record && (
                         <View className="bg-amber-100 px-2 py-0.5 rounded-full ml-2">
@@ -231,21 +232,9 @@ export default function HomeScreen() {
                         </View>
                       )}
                     </View>
-                  </TouchableOpacity>
-                  <View className="flex-row items-center">
-                    <Text className="text-gray-400 text-sm mr-2">{formatDate(game.game_date)}</Text>
-                    <TouchableOpacity
-                      onPress={() => handleDeleteGame(game)}
-                      hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
-                    >
-                      <FontAwesome6 name="trash" size={18} color="#DC2626" />
-                    </TouchableOpacity>
+                    <Text className="text-gray-400 text-sm">{formatDate(game.game_date)}</Text>
                   </View>
-                </View>
-                <TouchableOpacity 
-                  onPress={() => router.push(`/game/${game.id}`)}
-                >
-                  <View className="flex-row items-center justify-between bg-gray-50 rounded-xl p-4">
+                  <View className="flex-row items-center justify-between bg-gray-50 rounded-xl p-3">
                     <View className="flex-1 items-center">
                       <View className="w-10 h-10 bg-red-100 rounded-full items-center justify-center mb-1">
                         <FontAwesome6 name="shirt" size={20} color="#DC2626" />
@@ -262,6 +251,12 @@ export default function HomeScreen() {
                       <Text className="text-sm text-gray-600">{game.team_b_score ?? '-'}</Text>
                     </View>
                   </View>
+                </TouchableOpacity>
+                <TouchableOpacity
+                  className="w-14 h-full bg-red-50 items-center justify-center py-4"
+                  onPress={() => handleDeleteGame(game)}
+                >
+                  <FontAwesome6 name="trash" size={20} color="#DC2626" />
                 </TouchableOpacity>
               </View>
             ))

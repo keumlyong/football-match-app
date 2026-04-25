@@ -269,11 +269,12 @@ app.get('/api/v1/games/:id', (req, res) => {
 
 // 创建新比赛
 app.post('/api/v1/games', (req, res) => {
-  const { title, game_date, location, total_slots, status } = req.body;
+  const { title, game_date, end_time, location, total_slots, status } = req.body;
   const newGame = {
     id: games.length + 1,
     title,
     game_date,
+    end_time: end_time || null,
     location,
     status: status || 'upcoming',
     total_slots: total_slots || 22,

@@ -57,7 +57,8 @@ export async function getGameDetail(id: number) {
 
 export async function createGame(data: { 
   title: string; 
-  game_date: string; 
+  game_date: string;
+  end_time?: string;
   location?: string; 
   total_slots?: number;
   status?: string;
