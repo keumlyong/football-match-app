@@ -1,11 +1,11 @@
 import { useEffect, useState, useCallback } from 'react';
-import { View, Text, ScrollView, TouchableOpacity, RefreshControl } from 'react-native';
+import { View, Text, ScrollView, TouchableOpacity, RefreshControl, Alert } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useFocusEffect } from 'expo-router';
 import { FontAwesome6 } from '@expo/vector-icons';
 import { Screen } from '@/components/Screen';
 import { useSafeRouter } from '@/hooks/useSafeRouter';
-import { getUpcomingGames, getFinishedGames, getNeedSupplementGames } from '@/utils/api';
+import { getUpcomingGames, getFinishedGames, getNeedSupplementGames, deleteGame } from '@/utils/api';
 
 interface Game {
   id: number;
@@ -54,6 +54,30 @@ export default function HomeScreen() {
     setRefreshing(true);
     await fetchGames();
     setRefreshing(false);
+  };
+
+  const handleDeleteGame = (game: Game) => {
+    Alert.alert(
+      '删除比赛',
+      `确定要删除"${game.title}"吗？此操作不可恢复。`,
+      [
+        { text: '取消', style: 'cancel' },
+        {
+          text: '删除',
+          style: 'destructive',
+          onPress: async () => {
+            try {
+              await deleteGame(game.id);
+              await fetchGames();
+              Alert.alert('成功', '比赛已删除');
+            } catch (error) {
+              console.error('Delete failed:', error);
+              Alert.alert('错误', '删除失败，请重试');
+            }
+          }
+        }
+      ]
+    );
   };
 
   const formatDate = (dateStr: string) => {
@@ -130,32 +154,42 @@ export default function HomeScreen() {
               </View>
             ) : (
               upcomingGames.map((game) => (
-                <TouchableOpacity
+                <View
                   key={game.id}
                   className="flex-row items-center p-3 bg-gray-50 rounded-xl mb-3 last:mb-0"
-                  onPress={() => router.push('/game/' + game.id)}
                 >
-                  <View className="w-12 h-12 bg-emerald-100 rounded-xl items-center justify-center">
-                    <FontAwesome6 name="football" size={24} color="#059669" />
-                  </View>
-                  <View className="flex-1 ml-3">
-                    <Text className="font-semibold text-gray-900">{game.title}</Text>
-                    <View className="flex-row items-center mt-1">
-                      <FontAwesome6 name="clock" size={12} color="#9CA3AF" />
-                      <Text className="text-gray-500 text-sm ml-1">{formatDate(game.game_date)}</Text>
+                  <TouchableOpacity 
+                    className="flex-row items-center flex-1"
+                    onPress={() => router.push(`/game/${game.id}`)}
+                  >
+                    <View className="w-12 h-12 bg-emerald-100 rounded-xl items-center justify-center">
+                      <FontAwesome6 name="football" size={24} color="#059669" />
                     </View>
-                    <View className="flex-row items-center mt-1">
-                      <FontAwesome6 name="location-dot" size={12} color="#9CA3AF" />
-                      <Text className="text-gray-500 text-sm ml-1">{game.location}</Text>
+                    <View className="flex-1 ml-3">
+                      <Text className="font-semibold text-gray-900">{game.title}</Text>
+                      <View className="flex-row items-center mt-1">
+                        <FontAwesome6 name="clock" size={12} color="#9CA3AF" />
+                        <Text className="text-gray-500 text-sm ml-1">{formatDate(game.game_date)}</Text>
+                      </View>
+                      <View className="flex-row items-center mt-1">
+                        <FontAwesome6 name="location-dot" size={12} color="#9CA3AF" />
+                        <Text className="text-gray-500 text-sm ml-1">{game.location}</Text>
+                      </View>
                     </View>
-                  </View>
-                  <View className="items-end">
-                    <View className="bg-orange-100 px-2 py-1 rounded-full">
-                      <Text className="text-orange-600 text-xs font-medium">{getDaysUntil(game.game_date)}</Text>
+                    <View className="items-end">
+                      <View className="bg-orange-100 px-2 py-1 rounded-full">
+                        <Text className="text-orange-600 text-xs font-medium">{getDaysUntil(game.game_date)}</Text>
+                      </View>
+                      <Text className="text-gray-400 text-xs mt-2">{game.registered_count}/{game.total_slots}人</Text>
                     </View>
-                    <Text className="text-gray-400 text-xs mt-2">{game.registered_count}/{game.total_slots}人</Text>
-                  </View>
-                </TouchableOpacity>
+                  </TouchableOpacity>
+                  <TouchableOpacity
+                    className="w-10 h-10 items-center justify-center ml-2"
+                    onPress={() => handleDeleteGame(game)}
+                  >
+                    <FontAwesome6 name="trash" size={16} color="#DC2626" />
+                  </TouchableOpacity>
+                </View>
               ))
             )}
           </View>
@@ -179,40 +213,55 @@ export default function HomeScreen() {
             </View>
           ) : (
             finishedGames.map((game) => (
-              <TouchableOpacity
+              <View
                 key={game.id}
                 className="bg-white rounded-2xl p-4 mb-3 shadow-sm"
-                onPress={() => router.push('/game/' + game.id)}
               >
                 <View className="flex-row items-center justify-between mb-3">
+                  <TouchableOpacity 
+                    className="flex-1"
+                    onPress={() => router.push(`/game/${game.id}`)}
+                  >
+                    <View className="flex-row items-center">
+                      <Text className="font-semibold text-gray-900">{game.title}</Text>
+                      {game.has_teams && !game.has_record && (
+                        <View className="bg-amber-100 px-2 py-0.5 rounded-full ml-2">
+                          <Text className="text-amber-600 text-xs">待补录</Text>
+                        </View>
+                      )}
+                    </View>
+                  </TouchableOpacity>
                   <View className="flex-row items-center">
-                    <Text className="font-semibold text-gray-900">{game.title}</Text>
-                    {game.has_teams && !game.has_record && (
-                      <View className="bg-amber-100 px-2 py-0.5 rounded-full ml-2">
-                        <Text className="text-amber-600 text-xs">待补录</Text>
+                    <Text className="text-gray-400 text-sm mr-2">{formatDate(game.game_date)}</Text>
+                    <TouchableOpacity
+                      onPress={() => handleDeleteGame(game)}
+                    >
+                      <FontAwesome6 name="trash" size={16} color="#DC2626" />
+                    </TouchableOpacity>
+                  </View>
+                </View>
+                <TouchableOpacity 
+                  onPress={() => router.push(`/game/${game.id}`)}
+                >
+                  <View className="flex-row items-center justify-between bg-gray-50 rounded-xl p-4">
+                    <View className="flex-1 items-center">
+                      <View className="w-10 h-10 bg-red-100 rounded-full items-center justify-center mb-1">
+                        <FontAwesome6 name="shirt" size={20} color="#DC2626" />
                       </View>
-                    )}
-                  </View>
-                  <Text className="text-gray-400 text-sm">{formatDate(game.game_date)}</Text>
-                </View>
-                <View className="flex-row items-center justify-between bg-gray-50 rounded-xl p-4">
-                  <View className="flex-1 items-center">
-                    <View className="w-10 h-10 bg-red-100 rounded-full items-center justify-center mb-1">
-                      <FontAwesome6 name="shirt" size={20} color="#DC2626" />
+                      <Text className="text-sm text-gray-600">{game.team_a_score ?? '-'}</Text>
                     </View>
-                    <Text className="text-sm text-gray-600">{game.team_a_score ?? '-'}</Text>
-                  </View>
-                  <View className="px-4">
-                    <Text className="text-2xl font-bold text-gray-400">VS</Text>
-                  </View>
-                  <View className="flex-1 items-center">
-                    <View className="w-10 h-10 bg-blue-100 rounded-full items-center justify-center mb-1">
-                      <FontAwesome6 name="shirt" size={20} color="#2563EB" />
+                    <View className="px-4">
+                      <Text className="text-2xl font-bold text-gray-400">VS</Text>
                     </View>
-                    <Text className="text-sm text-gray-600">{game.team_b_score ?? '-'}</Text>
+                    <View className="flex-1 items-center">
+                      <View className="w-10 h-10 bg-blue-100 rounded-full items-center justify-center mb-1">
+                        <FontAwesome6 name="shirt" size={20} color="#2563EB" />
+                      </View>
+                      <Text className="text-sm text-gray-600">{game.team_b_score ?? '-'}</Text>
+                    </View>
                   </View>
-                </View>
-              </TouchableOpacity>
+                </TouchableOpacity>
+              </View>
             ))
           )}
         </View>

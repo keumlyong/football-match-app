@@ -51,6 +51,7 @@ export default function GameDetailScreen() {
   const { id } = useSafeSearchParams<{ id: string }>();
   const [game, setGame] = useState<GameDetail | null>(null);
   const [loading, setLoading] = useState(true);
+  const [deleting, setDeleting] = useState(false);
 
   const fetchGameDetail = async () => {
     if (!id) return;
@@ -107,6 +108,8 @@ export default function GameDetailScreen() {
   };
 
   const handleDelete = () => {
+    const gameId = game?.id;
+    
     Alert.alert(
       '删除比赛',
       `确定要删除"${game?.title}"吗？此操作不可恢复。`,
@@ -116,14 +119,21 @@ export default function GameDetailScreen() {
           text: '删除',
           style: 'destructive',
           onPress: async () => {
+            if (!gameId) {
+              Alert.alert('错误', '无法获取比赛信息');
+              return;
+            }
+            setDeleting(true);
             try {
-              await deleteGame(game!.id);
+              await deleteGame(gameId);
               Alert.alert('成功', '比赛已删除', [
                 { text: '确定', onPress: () => router.back() }
               ]);
             } catch (error) {
-              console.error('Failed to delete game:', error);
-              Alert.alert('错误', '删除失败');
+              console.error('Delete failed:', error);
+              Alert.alert('错误', '删除失败，请重试');
+            } finally {
+              setDeleting(false);
             }
           }
         }
@@ -407,12 +417,15 @@ export default function GameDetailScreen() {
         {/* Delete Button */}
         <View className="px-5 mt-6 mb-4">
           <TouchableOpacity
-            className="bg-red-50 border border-red-200 rounded-2xl p-4 items-center"
+            className={`rounded-2xl p-4 items-center ${deleting ? 'bg-gray-100' : 'bg-red-50 border border-red-200'}`}
             onPress={handleDelete}
+            disabled={deleting}
           >
             <View className="flex-row items-center">
-              <FontAwesome6 name="trash" size={18} color="#DC2626" />
-              <Text className="text-red-600 font-medium ml-2">删除此比赛</Text>
+              <FontAwesome6 name="trash" size={18} color={deleting ? '#9CA3AF' : '#DC2626'} />
+              <Text className={`font-medium ml-2 ${deleting ? 'text-gray-400' : 'text-red-600'}`}>
+                {deleting ? '删除中...' : '删除此比赛'}
+              </Text>
             </View>
           </TouchableOpacity>
         </View>
