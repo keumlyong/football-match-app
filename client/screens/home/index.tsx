@@ -214,44 +214,44 @@ export default function HomeScreen() {
             </View>
           ) : (
             <View className="bg-white rounded-2xl p-4 shadow-lg">
-              {finishedGames.map((game, index) => (
+              {finishedGames.map((game) => (
                 <View
                   key={game.id}
                   className="flex-row items-center bg-gray-50 rounded-xl mb-3 last:mb-0 overflow-hidden"
-              >
-                <TouchableOpacity 
-                  className="flex-row items-center flex-1 p-3"
-                  activeOpacity={0.7}
-                  onPress={() => router.push(`/game/${game.id}`)}
                 >
-                  <View className="w-12 h-12 bg-gray-100 rounded-xl items-center justify-center">
-                    <FontAwesome6 name="football" size={20} color="#6B7280" />
-                  </View>
-                  <View className="flex-1 ml-3">
-                    <View className="flex-row items-center flex-wrap">
-                      <Text className="font-semibold text-gray-900">{game.title}</Text>
-                      {game.has_teams && !game.has_record && (
-                        <View className="bg-amber-100 px-2 py-0.5 rounded-full ml-2">
-                          <Text className="text-amber-600 text-xs">待补录</Text>
-                        </View>
-                      )}
+                  <TouchableOpacity 
+                    className="flex-row items-center flex-1 p-3"
+                    activeOpacity={0.7}
+                    onPress={() => router.push(`/game/${game.id}`)}
+                  >
+                    <View className="w-12 h-12 bg-gray-100 rounded-xl items-center justify-center">
+                      <FontAwesome6 name="football" size={20} color="#6B7280" />
                     </View>
-                    <Text className="text-gray-500 text-sm mt-1">{formatDate(game.game_date)}</Text>
-                  </View>
-                  <View className="flex-row items-center bg-gray-100 rounded-lg px-2 py-1">
-                    <Text className="text-red-600 font-bold text-sm">{game.team_a_score ?? '-'}</Text>
-                    <Text className="text-gray-400 mx-2 text-sm">:</Text>
-                    <Text className="text-blue-600 font-bold text-sm">{game.team_b_score ?? '-'}</Text>
-                  </View>
-                </TouchableOpacity>
-                <TouchableOpacity
-                  className="w-12 h-full items-center justify-center"
-                  onPress={() => handleDeleteGame(game)}
-                >
-                  <FontAwesome6 name="trash" size={18} color="#DC2626" />
-                </TouchableOpacity>
-              </View>
-            ))}
+                    <View className="flex-1 ml-3">
+                      <View className="flex-row items-center flex-wrap">
+                        <Text className="font-semibold text-gray-900">{game.title}</Text>
+                        {game.has_teams && !game.has_record && (
+                          <View className="bg-amber-100 px-2 py-0.5 rounded-full ml-2">
+                            <Text className="text-amber-600 text-xs">待补录</Text>
+                          </View>
+                        )}
+                      </View>
+                      <Text className="text-gray-500 text-sm mt-1">{formatDate(game.game_date)}</Text>
+                    </View>
+                    <View className="flex-row items-center bg-gray-100 rounded-lg px-2 py-1">
+                      <Text className="text-red-600 font-bold text-sm">{game.team_a_score ?? '-'}</Text>
+                      <Text className="text-gray-400 mx-2 text-sm">:</Text>
+                      <Text className="text-blue-600 font-bold text-sm">{game.team_b_score ?? '-'}</Text>
+                    </View>
+                  </TouchableOpacity>
+                  <TouchableOpacity
+                    className="w-12 h-full items-center justify-center"
+                    onPress={() => handleDeleteGame(game)}
+                  >
+                    <FontAwesome6 name="trash" size={18} color="#DC2626" />
+                  </TouchableOpacity>
+                </View>
+              ))}
             </View>
           )}
         </View>
