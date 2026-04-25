@@ -184,10 +184,11 @@ export default function HomeScreen() {
                     </View>
                   </TouchableOpacity>
                   <TouchableOpacity
-                    className="w-10 h-10 items-center justify-center ml-2"
+                    className="w-12 h-12 items-center justify-center"
                     onPress={() => handleDeleteGame(game)}
+                    hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
                   >
-                    <FontAwesome6 name="trash" size={16} color="#DC2626" />
+                    <FontAwesome6 name="trash" size={18} color="#DC2626" />
                   </TouchableOpacity>
                 </View>
               ))
@@ -235,8 +236,9 @@ export default function HomeScreen() {
                     <Text className="text-gray-400 text-sm mr-2">{formatDate(game.game_date)}</Text>
                     <TouchableOpacity
                       onPress={() => handleDeleteGame(game)}
+                      hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
                     >
-                      <FontAwesome6 name="trash" size={16} color="#DC2626" />
+                      <FontAwesome6 name="trash" size={18} color="#DC2626" />
                     </TouchableOpacity>
                   </View>
                 </View>
