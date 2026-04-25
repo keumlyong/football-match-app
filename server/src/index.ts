@@ -288,7 +288,7 @@ app.get('/api/v1/games/:id', (req, res) => {
 
 // 创建新比赛
 app.post('/api/v1/games', (req, res) => {
-  const { title, game_date, end_time, location, total_slots, status } = req.body;
+  const { title, game_date, end_time, location, total_slots, status, enable_stats } = req.body;
   const newGame = {
     id: games.length + 1,
     title,
@@ -297,7 +297,8 @@ app.post('/api/v1/games', (req, res) => {
     location,
     status: status || 'upcoming',
     total_slots: total_slots || 22,
-    registered_count: 0
+    registered_count: 0,
+    enable_stats: enable_stats || false, // 个人进球助攻统计，默认关闭
   };
   games.push(newGame);
   res.status(201).json(newGame);

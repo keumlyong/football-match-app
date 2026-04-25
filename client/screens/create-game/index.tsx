@@ -48,6 +48,7 @@ export default function CreateGameScreen() {
   // 默认选择今天
   const [selectedDate, setSelectedDate] = useState(new Date());
   const [selectedTime, setSelectedTime] = useState('09:00');
+  const [enableStats, setEnableStats] = useState(false); // 默认关闭个人进球助攻统计
   
   // 显示选择器状态
   const [showDatePicker, setShowDatePicker] = useState(false);
@@ -77,6 +78,7 @@ export default function CreateGameScreen() {
         game_date: gameDateTime.toISOString().replace('T', ' ').slice(0, 19),
         location: location.trim(),
         total_slots: parseInt(totalSlots) || 22,
+        enable_stats: enableStats,
       });
       Alert.alert('成功', '比赛创建成功', [
         { text: '确定', onPress: () => router.back() }
@@ -190,6 +192,22 @@ export default function CreateGameScreen() {
                 onChangeText={setTotalSlots}
               />
               <Text className="text-gray-400 text-xs mt-1">默认22人（两队各11人）</Text>
+            </View>
+
+            {/* Enable Stats Toggle */}
+            <View className="mb-6">
+              <View className="flex-row items-center justify-between">
+                <View className="flex-1">
+                  <Text className="text-gray-700 font-medium">个人进球助攻统计</Text>
+                  <Text className="text-gray-400 text-xs mt-1">开启后需录入球员进球助攻数据</Text>
+                </View>
+                <TouchableOpacity
+                  className={`w-14 h-8 rounded-full p-1 ${enableStats ? 'bg-emerald-500' : 'bg-gray-300'}`}
+                  onPress={() => setEnableStats(!enableStats)}
+                >
+                  <View className={`w-6 h-6 rounded-full bg-white shadow-sm ${enableStats ? 'ml-6' : 'ml-0'}`} />
+                </TouchableOpacity>
+              </View>
             </View>
 
             {/* Submit Button */}

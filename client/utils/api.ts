@@ -62,6 +62,7 @@ export async function createGame(data: {
   location?: string; 
   total_slots?: number;
   status?: string;
+  enable_stats?: boolean;
 }) {
   const response = await fetch(`${API_BASE}/api/v1/games`, {
     method: 'POST',

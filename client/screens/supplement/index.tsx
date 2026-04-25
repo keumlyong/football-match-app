@@ -14,6 +14,7 @@ interface Game {
   location: string;
   registered_count: number;
   has_teams: boolean;
+  enable_stats?: boolean; // 是否启用个人进球助攻统计
 }
 
 interface Player {
@@ -242,35 +243,39 @@ export default function SupplementScreen() {
     const scoreA = parseInt(teamAScore) || 0;
     const scoreB = parseInt(teamBScore) || 0;
     
-    // 验证球员进球总数与队伍得分一致
-    const teamATotalGoals = teamA.reduce((sum, p) => sum + (parseInt(p.goals) || 0), 0);
-    const teamBTotalGoals = teamB.reduce((sum, p) => sum + (parseInt(p.goals) || 0), 0);
-    
-    if (teamATotalGoals !== scoreA) {
-      Alert.alert('错误', `红队进球数验证失败：\n红队得分 ${scoreA} 个，但球员进球总数为 ${teamATotalGoals} 个\n两者必须一致！`);
-      return;
+    // 只有开启个人进球助攻统计时，才验证进球总数
+    if (selectedGame.enable_stats) {
+      const teamATotalGoals = teamA.reduce((sum, p) => sum + (parseInt(p.goals) || 0), 0);
+      const teamBTotalGoals = teamB.reduce((sum, p) => sum + (parseInt(p.goals) || 0), 0);
+      
+      if (teamATotalGoals !== scoreA) {
+        Alert.alert('错误', `红队进球数验证失败：\n红队得分 ${scoreA} 个，但球员进球总数为 ${teamATotalGoals} 个\n两者必须一致！`);
+        return;
+      }
+      
+      if (teamBTotalGoals !== scoreB) {
+        Alert.alert('错误', `蓝队进球数验证失败：\n蓝队得分 ${scoreB} 个，但球员进球总数为 ${teamBTotalGoals} 个\n两者必须一致！`);
+        return;
+      }
     }
     
-    if (teamBTotalGoals !== scoreB) {
-      Alert.alert('错误', `蓝队进球数验证失败：\n蓝队得分 ${scoreB} 个，但球员进球总数为 ${teamBTotalGoals} 个\n两者必须一致！`);
-      return;
-    }
-    
-    // 构建进球和助攻数据
+    // 构建进球和助攻数据（仅当开启个人统计时）
     const teamAGoals: Record<number, number> = {};
     const teamBGoals: Record<number, number> = {};
     const teamAAssists: Record<number, number> = {};
     const teamBAssists: Record<number, number> = {};
     
-    teamA.forEach(p => {
-      teamAGoals[p.player_id] = parseInt(p.goals) || 0;
-      teamAAssists[p.player_id] = parseInt(p.assists) || 0;
-    });
-    
-    teamB.forEach(p => {
-      teamBGoals[p.player_id] = parseInt(p.goals) || 0;
-      teamBAssists[p.player_id] = parseInt(p.assists) || 0;
-    });
+    if (selectedGame.enable_stats) {
+      teamA.forEach(p => {
+        teamAGoals[p.player_id] = parseInt(p.goals) || 0;
+        teamAAssists[p.player_id] = parseInt(p.assists) || 0;
+      });
+      
+      teamB.forEach(p => {
+        teamBGoals[p.player_id] = parseInt(p.goals) || 0;
+        teamBAssists[p.player_id] = parseInt(p.assists) || 0;
+      });
+    }
     
     try {
       await recordScore(selectedGame.id, scoreA, scoreB, teamAGoals, teamBGoals, teamAAssists, teamBAssists);
@@ -301,7 +306,7 @@ export default function SupplementScreen() {
     }
   };
 
-  const renderPlayerCard = (player: PlayerAssignment, sourceTeam: 'A' | 'B' | 'U', showStats: boolean = false) => (
+  const renderPlayerCard = (player: PlayerAssignment, sourceTeam: 'A' | 'B' | 'U', showStats: boolean = false, enableStats: boolean = false) => (
     <View key={`${sourceTeam}-${player.player_id}`} className="bg-white rounded-xl p-3 mb-2 shadow-sm">
       <View className="flex-row items-center justify-between">
         <View className="flex-row items-center flex-1">
@@ -316,7 +321,7 @@ export default function SupplementScreen() {
           </View>
         </View>
         
-        {showStats ? (
+        {showStats && enableStats ? (
           <View className="flex-row items-center">
             <View className="flex-row items-center mr-2">
               <FontAwesome6 name="futbol" size={12} color="#F59E0B" />
@@ -718,6 +723,8 @@ export default function SupplementScreen() {
               </View>
             </View>
 
+            {/* Player Stats Section - Only show if enable_stats is true */}
+            {selectedGame?.enable_stats ? (
             <ScrollView className="max-h-80">
               {/* Red Team Stats */}
               <Text className="text-red-700 font-bold mb-2">红队球员统计</Text>
@@ -783,6 +790,11 @@ export default function SupplementScreen() {
                 ))}
               </View>
             </ScrollView>
+            ) : (
+              <View className="bg-gray-100 rounded-xl p-4 mb-4 items-center">
+                <Text className="text-gray-500 text-sm">本比赛未开启个人进球助攻统计</Text>
+              </View>
+            )}
 
             <View className="flex-row mt-4">
               <TouchableOpacity
