@@ -5,7 +5,7 @@ import { useFocusEffect } from 'expo-router';
 import { FontAwesome6 } from '@expo/vector-icons';
 import { Screen } from '@/components/Screen';
 import { useSafeRouter } from '@/hooks/useSafeRouter';
-import { getNeedSupplementGames, getGameRegistrations, createGroups, recordScore, getPlayers, registerForGame } from '@/utils/api';
+import { getNeedSupplementGames, getGameRegistrations, createGroups, recordScore, getPlayers, registerForGame, getGameTeams } from '@/utils/api';
 
 interface Game {
   id: number;
@@ -87,31 +87,57 @@ export default function SupplementScreen() {
       const regs = await getGameRegistrations(game.id);
       setRegistrations(regs);
       
-      if (regs.length > 0) {
-        // 有报名球员，使用报名列表
-        const initialUnassigned = regs.map((r: Registration) => ({
-          player_id: r.player_id,
-          player_name: r.player_name,
-          position: r.position,
-          goals: '',
-          assists: '',
-        }));
-        setUnassigned(initialUnassigned);
-      } else {
-        // 没有报名球员，从全局球员列表获取
-        const allPlayers = await getPlayers();
-        const initialUnassigned = allPlayers.map((p: Player) => ({
+      // 检查比赛是否已有分组
+      const teamsData = await getGameTeams(game.id);
+      const hasExistingTeams = teamsData.team_a && teamsData.team_a.player_ids && teamsData.team_a.player_ids.length > 0;
+      
+      if (hasExistingTeams) {
+        // 已有分组，加载已有的分组数据
+        const teamAData = teamsData.team_a.players.map((p: any) => ({
           player_id: p.id,
           player_name: p.name,
           position: p.position || '中场',
           goals: '',
           assists: '',
         }));
-        setUnassigned(initialUnassigned);
-        setAllPlayers(allPlayers);
+        const teamBData = teamsData.team_b.players.map((p: any) => ({
+          player_id: p.id,
+          player_name: p.name,
+          position: p.position || '中场',
+          goals: '',
+          assists: '',
+        }));
+        setTeamA(teamAData);
+        setTeamB(teamBData);
+        setUnassigned([]);
+      } else {
+        // 没有已有分组，初始化未分配球员
+        if (regs.length > 0) {
+          // 有报名球员，使用报名列表
+          const initialUnassigned = regs.map((r: Registration) => ({
+            player_id: r.player_id,
+            player_name: r.player_name,
+            position: r.position,
+            goals: '',
+            assists: '',
+          }));
+          setUnassigned(initialUnassigned);
+        } else {
+          // 没有报名球员，从全局球员列表获取
+          const allPlayers = await getPlayers();
+          const initialUnassigned = allPlayers.map((p: Player) => ({
+            player_id: p.id,
+            player_name: p.name,
+            position: p.position || '中场',
+            goals: '',
+            assists: '',
+          }));
+          setUnassigned(initialUnassigned);
+          setAllPlayers(allPlayers);
+        }
+        setTeamA([]);
+        setTeamB([]);
       }
-      setTeamA([]);
-      setTeamB([]);
       
       setModalVisible(true);
     } catch (error) {
@@ -437,17 +463,27 @@ export default function SupplementScreen() {
                 <FontAwesome6 name="xmark" size={20} color="#374151" />
               </TouchableOpacity>
               <Text className="text-lg font-bold text-gray-900">{selectedGame?.title}</Text>
-              <TouchableOpacity onPress={openScoreModal}>
-                <Text className="text-emerald-600 font-medium">记分</Text>
-              </TouchableOpacity>
+              {(teamA.length > 0 && teamB.length > 0) ? (
+                <TouchableOpacity onPress={openScoreModal}>
+                  <Text className="text-emerald-600 font-medium">记分</Text>
+                </TouchableOpacity>
+              ) : (
+                <Text className="text-gray-400 text-sm">待分组</Text>
+              )}
             </View>
           </View>
 
           <ScrollView className="flex-1" contentContainerStyle={{ padding: 16 }}>
             {/* Instructions */}
-            <View className="bg-amber-50 rounded-xl p-3 mb-4">
-              <Text className="text-amber-800 text-sm font-medium">操作提示</Text>
-              <Text className="text-amber-700 text-xs mt-1">点击球员卡片右侧按钮，将其分配到对应队伍</Text>
+            <View className={`rounded-xl p-3 mb-4 ${teamA.length > 0 || teamB.length > 0 ? 'bg-green-50' : 'bg-amber-50'}`}>
+              <Text className={`text-sm font-medium ${teamA.length > 0 || teamB.length > 0 ? 'text-green-800' : 'text-amber-800'}`}>
+                {teamA.length > 0 || teamB.length > 0 ? '分组已保存 ✓' : '操作提示'}
+              </Text>
+              <Text className={`text-xs mt-1 ${teamA.length > 0 || teamB.length > 0 ? 'text-green-700' : 'text-amber-700'}`}>
+                {teamA.length > 0 || teamB.length > 0 
+                  ? '点击记分按钮开始记录比分和进球/助攻' 
+                  : '点击球员卡片右侧按钮，将其分配到对应队伍'}
+              </Text>
             </View>
 
             {/* Teams and Unassigned */}
