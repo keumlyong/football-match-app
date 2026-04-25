@@ -128,44 +128,45 @@ export default function ProfileScreen() {
     switch (activeTab) {
       case 'points':
         return (
-          <View className="bg-white rounded-2xl overflow-hidden shadow-sm">
-            {topPoints.map((player, index) => (
-              <View
-                key={player.id}
-                className="flex-row items-center p-4 border-b border-gray-100 last:border-0"
-              >
-                <View className={`w-8 h-8 rounded-full items-center justify-center mr-3 ${getMedalColor(index)}`}>
-                  <Text className="font-bold text-sm">
-                    {index + 1}
-                  </Text>
-                </View>
-                <View className="w-10 h-10 bg-emerald-100 rounded-full items-center justify-center mr-3">
-                  <Text className="text-emerald-700 font-bold">{player.name?.[0]}</Text>
-                </View>
-                <View className="flex-1">
-                  <View className="flex-row items-center">
-                    <Text className="text-gray-900 font-medium">{player.name}</Text>
-                    <View className={`px-1.5 py-0.5 rounded ml-2 ${getPositionColor(player.position)}`}>
-                      <Text className="text-xs">{player.position}</Text>
+          <View>
+            {/* 表头 */}
+            <View className="flex-row items-center bg-gray-100 py-3 px-4 rounded-t-xl">
+              <Text className="w-8 text-center text-gray-500 text-xs font-medium">排名</Text>
+              <Text className="flex-1 text-gray-500 text-xs font-medium ml-2">球员</Text>
+              <Text className="w-10 text-center text-gray-500 text-xs font-medium">场次</Text>
+              <Text className="w-16 text-center text-gray-500 text-xs font-medium">进球/助攻</Text>
+              <Text className="w-12 text-center text-gray-500 text-xs font-medium">积分</Text>
+            </View>
+            {/* 数据行 */}
+            <View className="bg-white rounded-b-xl overflow-hidden">
+              {topPoints.map((player, index) => {
+                const prevPoints = index > 0 ? topPoints[index - 1].total_points : null;
+                const samePointsAsPrev = prevPoints !== null && player.total_points === prevPoints;
+                return (
+                  <View
+                    key={player.id}
+                    className={`flex-row items-center py-3 px-4 border-b border-gray-100 last:border-0 ${samePointsAsPrev ? 'bg-amber-50' : ''}`}
+                  >
+                    <View className="w-8 items-center">
+                      <Text className="text-blue-600 font-bold text-base">{index + 1}</Text>
+                    </View>
+                    <View className="flex-1 flex-row items-center ml-2">
+                      <View className={`w-8 h-8 rounded-full items-center justify-center ${getPositionColor(player.position).split(' ')[0]}`}>
+                        <FontAwesome6 name={getPositionIcon(player.position) as any} size={14} color="#FFF" />
+                      </View>
+                      <Text className="text-gray-900 font-medium ml-2 text-sm">{player.name}</Text>
+                    </View>
+                    <Text className="w-10 text-center text-gray-700 text-sm">{player.total_games}</Text>
+                    <Text className="w-16 text-center text-gray-700 text-sm">
+                      {player.total_goals}/{player.total_assists || 0}
+                    </Text>
+                    <View className="w-12 items-center">
+                      <Text className="text-gray-900 font-bold text-base">{player.total_points || 0}</Text>
                     </View>
                   </View>
-                  <Text className="text-gray-400 text-xs mt-0.5">
-                    出场{player.total_games}场 · {player.total_points || 0}分
-                  </Text>
-                </View>
-                <View className="items-end mr-3">
-                  <View className="flex-row items-center text-xs text-gray-500 mb-1">
-                    <Text>胜{(player as any).wins || 0}/{ (player as any).draws || 0}/{ (player as any).losses || 0}负</Text>
-                  </View>
-                  <View className="flex-row items-center text-xs text-gray-500">
-                    <Text>得{player.total_goals || 0}/失{ (player as any).goals_against || 0}</Text>
-                  </View>
-                </View>
-                <View className={`px-3 py-1.5 rounded-full ${getPointsBadge(player.total_points || 0)}`}>
-                  <Text className="font-bold">{player.total_points || 0}</Text>
-                </View>
-              </View>
-            ))}
+                );
+              })}
+            </View>
           </View>
         );
 
