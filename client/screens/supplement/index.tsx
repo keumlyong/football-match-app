@@ -354,13 +354,13 @@ export default function SupplementScreen() {
         {sourceTeam === 'U' && (
           <>
             <TouchableOpacity 
-              className="w-12 h-8 bg-red-100 rounded-lg items-center justify-center mr-1"
+              className="w-14 h-8 bg-red-100 rounded-lg items-center justify-center mr-1"
               onPress={() => movePlayerToTeam(player, sourceTeam, 'A')}
             >
               <Text className="text-red-600 text-xs font-medium">转红队</Text>
             </TouchableOpacity>
             <TouchableOpacity 
-              className="w-12 h-8 bg-blue-100 rounded-lg items-center justify-center"
+              className="w-14 h-8 bg-blue-100 rounded-lg items-center justify-center"
               onPress={() => movePlayerToTeam(player, sourceTeam, 'B')}
             >
               <Text className="text-blue-600 text-xs font-medium">转蓝队</Text>
@@ -370,32 +370,44 @@ export default function SupplementScreen() {
         {sourceTeam === 'A' && (
           <>
             <TouchableOpacity 
-              className="w-12 h-8 bg-gray-100 rounded-lg items-center justify-center mr-1"
-              onPress={() => movePlayerToTeam(player, sourceTeam, 'U')}
+              className="w-14 h-8 bg-blue-100 rounded-lg items-center justify-center mr-1"
+              onPress={() => movePlayerToTeam(player, sourceTeam, 'B')}
             >
-              <Text className="text-gray-600 text-xs font-medium">退出</Text>
+              <Text className="text-blue-600 text-xs font-medium">转蓝队</Text>
             </TouchableOpacity>
             <TouchableOpacity 
-              className={`w-12 h-8 rounded-lg items-center justify-center ${player.is_captain ? 'bg-amber-500' : 'bg-amber-100'}`}
+              className="w-8 h-8 bg-gray-100 rounded-lg items-center justify-center mr-1"
+              onPress={() => movePlayerToTeam(player, sourceTeam, 'U')}
+            >
+              <FontAwesome6 name="ban" size={14} color="#6B7280" />
+            </TouchableOpacity>
+            <TouchableOpacity 
+              className={`w-8 h-8 rounded-lg items-center justify-center ${player.is_captain ? 'bg-amber-500' : 'bg-amber-100'}`}
               onPress={() => toggleCaptain(sourceTeam, player.player_id)}
             >
-              <Text className={`text-xs font-medium ${player.is_captain ? 'text-white' : 'text-amber-600'}`}>{player.is_captain ? '取消队长' : '设为队长'}</Text>
+              <Text className={`font-bold text-sm ${player.is_captain ? 'text-white' : 'text-amber-600'}`}>C</Text>
             </TouchableOpacity>
           </>
         )}
         {sourceTeam === 'B' && (
           <>
             <TouchableOpacity 
-              className="w-12 h-8 bg-gray-100 rounded-lg items-center justify-center mr-1"
-              onPress={() => movePlayerToTeam(player, sourceTeam, 'U')}
+              className="w-14 h-8 bg-red-100 rounded-lg items-center justify-center mr-1"
+              onPress={() => movePlayerToTeam(player, sourceTeam, 'A')}
             >
-              <Text className="text-gray-600 text-xs font-medium">退出</Text>
+              <Text className="text-red-600 text-xs font-medium">转红队</Text>
             </TouchableOpacity>
             <TouchableOpacity 
-              className={`w-12 h-8 rounded-lg items-center justify-center ${player.is_captain ? 'bg-amber-500' : 'bg-amber-100'}`}
+              className="w-8 h-8 bg-gray-100 rounded-lg items-center justify-center mr-1"
+              onPress={() => movePlayerToTeam(player, sourceTeam, 'U')}
+            >
+              <FontAwesome6 name="ban" size={14} color="#6B7280" />
+            </TouchableOpacity>
+            <TouchableOpacity 
+              className={`w-8 h-8 rounded-lg items-center justify-center ${player.is_captain ? 'bg-amber-500' : 'bg-amber-100'}`}
               onPress={() => toggleCaptain(sourceTeam, player.player_id)}
             >
-              <Text className={`text-xs font-medium ${player.is_captain ? 'text-white' : 'text-amber-600'}`}>{player.is_captain ? '取消队长' : '设为队长'}</Text>
+              <Text className={`font-bold text-sm ${player.is_captain ? 'text-white' : 'text-amber-600'}`}>C</Text>
             </TouchableOpacity>
           </>
         )}
