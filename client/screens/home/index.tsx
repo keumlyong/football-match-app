@@ -213,18 +213,22 @@ export default function HomeScreen() {
               <Text className="text-gray-400 mt-3">暂无历史比赛记录</Text>
             </View>
           ) : (
-            finishedGames.map((game) => (
-              <View
-                key={game.id}
-                className="flex-row items-start bg-white rounded-2xl mb-3 shadow-sm overflow-hidden"
+            <View className="bg-white rounded-2xl p-4 shadow-lg">
+              {finishedGames.map((game, index) => (
+                <View
+                  key={game.id}
+                  className="flex-row items-center bg-gray-50 rounded-xl mb-3 last:mb-0 overflow-hidden"
               >
                 <TouchableOpacity 
-                  className="flex-1 p-4"
+                  className="flex-row items-center flex-1 p-3"
                   activeOpacity={0.7}
                   onPress={() => router.push(`/game/${game.id}`)}
                 >
-                  <View className="flex-row items-center justify-between mb-2">
-                    <View className="flex-row items-center flex-1">
+                  <View className="w-12 h-12 bg-gray-100 rounded-xl items-center justify-center">
+                    <FontAwesome6 name="football" size={20} color="#6B7280" />
+                  </View>
+                  <View className="flex-1 ml-3">
+                    <View className="flex-row items-center flex-wrap">
                       <Text className="font-semibold text-gray-900">{game.title}</Text>
                       {game.has_teams && !game.has_record && (
                         <View className="bg-amber-100 px-2 py-0.5 rounded-full ml-2">
@@ -232,34 +236,23 @@ export default function HomeScreen() {
                         </View>
                       )}
                     </View>
-                    <Text className="text-gray-400 text-sm">{formatDate(game.game_date)}</Text>
+                    <Text className="text-gray-500 text-sm mt-1">{formatDate(game.game_date)}</Text>
                   </View>
-                  <View className="flex-row items-center justify-between bg-gray-50 rounded-xl p-3">
-                    <View className="flex-1 items-center">
-                      <View className="w-10 h-10 bg-red-100 rounded-full items-center justify-center mb-1">
-                        <FontAwesome6 name="shirt" size={20} color="#DC2626" />
-                      </View>
-                      <Text className="text-sm text-gray-600">{game.team_a_score ?? '-'}</Text>
-                    </View>
-                    <View className="px-4">
-                      <Text className="text-2xl font-bold text-gray-400">VS</Text>
-                    </View>
-                    <View className="flex-1 items-center">
-                      <View className="w-10 h-10 bg-blue-100 rounded-full items-center justify-center mb-1">
-                        <FontAwesome6 name="shirt" size={20} color="#2563EB" />
-                      </View>
-                      <Text className="text-sm text-gray-600">{game.team_b_score ?? '-'}</Text>
-                    </View>
+                  <View className="flex-row items-center bg-gray-100 rounded-lg px-2 py-1">
+                    <Text className="text-red-600 font-bold text-sm">{game.team_a_score ?? '-'}</Text>
+                    <Text className="text-gray-400 mx-2 text-sm">:</Text>
+                    <Text className="text-blue-600 font-bold text-sm">{game.team_b_score ?? '-'}</Text>
                   </View>
                 </TouchableOpacity>
                 <TouchableOpacity
-                  className="w-14 h-full bg-red-50 items-center justify-center py-4"
+                  className="w-12 h-full items-center justify-center"
                   onPress={() => handleDeleteGame(game)}
                 >
-                  <FontAwesome6 name="trash" size={20} color="#DC2626" />
+                  <FontAwesome6 name="trash" size={18} color="#DC2626" />
                 </TouchableOpacity>
               </View>
-            ))
+            ))}
+            </View>
           )}
         </View>
       </ScrollView>
