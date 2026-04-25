@@ -27,23 +27,23 @@ const updateGameStatuses = () => {
 
 // ==================== 内存数据存储 ====================
 
-// 球员数据 - 添加积分、助攻和胜平负、队长次数字段
+// 球员数据 - 积分 = 胜×3 + 平×1 + 队长次数
 const players: any[] = [
-  { id: 1, name: '张三', phone: '13800138001', position: '前锋', total_games: 10, total_goals: 15, total_assists: 8, total_points: 30, wins: 8, draws: 2, losses: 0, captain_count: 5 },
-  { id: 2, name: '李四', phone: '13800138002', position: '中场', total_games: 12, total_goals: 8, total_assists: 12, total_points: 36, wins: 10, draws: 1, losses: 1, captain_count: 8 },
-  { id: 3, name: '王五', phone: '13800138003', position: '后卫', total_games: 11, total_goals: 3, total_assists: 5, total_points: 33, wins: 9, draws: 2, losses: 0, captain_count: 6 },
-  { id: 4, name: '赵六', phone: '13800138004', position: '守门员', total_games: 10, total_goals: 0, total_assists: 0, total_points: 30, wins: 8, draws: 2, losses: 0, captain_count: 4 },
-  { id: 5, name: '孙七', phone: '13800138005', position: '前锋', total_games: 9, total_goals: 12, total_assists: 6, total_points: 27, wins: 7, draws: 2, losses: 0, captain_count: 3 },
-  { id: 6, name: '周八', phone: '13800138006', position: '中场', total_games: 11, total_goals: 6, total_assists: 9, total_points: 33, wins: 9, draws: 2, losses: 0, captain_count: 7 },
-  { id: 7, name: '吴九', phone: '13800138007', position: '后卫', total_games: 10, total_goals: 2, total_assists: 3, total_points: 30, wins: 8, draws: 2, losses: 0, captain_count: 2 },
-  { id: 8, name: '郑十', phone: '13800138008', position: '中场', total_games: 8, total_goals: 5, total_assists: 7, total_points: 24, wins: 6, draws: 2, losses: 0, captain_count: 1 },
-  { id: 9, name: '陈一', phone: '13800138009', position: '前锋', total_games: 7, total_goals: 9, total_assists: 4, total_points: 21, wins: 5, draws: 2, losses: 0, captain_count: 0 },
-  { id: 10, name: '刘二', phone: '13800138010', position: '后卫', total_games: 10, total_goals: 1, total_assists: 2, total_points: 30, wins: 8, draws: 2, losses: 0, captain_count: 4 },
-  { id: 11, name: '杨明', phone: '13800138011', position: '守门员', total_games: 6, total_goals: 0, total_assists: 0, total_points: 18, wins: 4, draws: 2, losses: 0, captain_count: 2 },
-  { id: 12, name: '林海', phone: '13800138012', position: '中场', total_games: 8, total_goals: 4, total_assists: 6, total_points: 24, wins: 6, draws: 2, losses: 0, captain_count: 1 },
-  { id: 13, name: '黄强', phone: '13800138013', position: '前锋', total_games: 9, total_goals: 11, total_assists: 5, total_points: 27, wins: 7, draws: 2, losses: 0, captain_count: 2 },
-  { id: 14, name: '周杰', phone: '13800138014', position: '后卫', total_games: 7, total_goals: 2, total_assists: 4, total_points: 21, wins: 5, draws: 2, losses: 0, captain_count: 0 },
-  { id: 15, name: '吴涛', phone: '13800138015', position: '中场', total_games: 8, total_goals: 3, total_assists: 5, total_points: 24, wins: 6, draws: 2, losses: 0, captain_count: 0 },
+  { id: 1, name: '张三', phone: '13800138001', position: '前锋', total_games: 10, total_goals: 15, total_assists: 8, wins: 8, draws: 2, losses: 0, captain_count: 5, total_points: 8*3 + 2*1 + 5 },
+  { id: 2, name: '李四', phone: '13800138002', position: '中场', total_games: 12, total_goals: 8, total_assists: 12, wins: 10, draws: 1, losses: 1, captain_count: 8, total_points: 10*3 + 1*1 + 8 },
+  { id: 3, name: '王五', phone: '13800138003', position: '后卫', total_games: 11, total_goals: 3, total_assists: 5, wins: 9, draws: 2, losses: 0, captain_count: 6, total_points: 9*3 + 2*1 + 6 },
+  { id: 4, name: '赵六', phone: '13800138004', position: '守门员', total_games: 10, total_goals: 0, total_assists: 0, wins: 8, draws: 2, losses: 0, captain_count: 4, total_points: 8*3 + 2*1 + 4 },
+  { id: 5, name: '孙七', phone: '13800138005', position: '前锋', total_games: 9, total_goals: 12, total_assists: 6, wins: 7, draws: 2, losses: 0, captain_count: 3, total_points: 7*3 + 2*1 + 3 },
+  { id: 6, name: '周八', phone: '13800138006', position: '中场', total_games: 11, total_goals: 6, total_assists: 9, wins: 9, draws: 2, losses: 0, captain_count: 7, total_points: 9*3 + 2*1 + 7 },
+  { id: 7, name: '吴九', phone: '13800138007', position: '后卫', total_games: 10, total_goals: 2, total_assists: 3, wins: 8, draws: 2, losses: 0, captain_count: 2, total_points: 8*3 + 2*1 + 2 },
+  { id: 8, name: '郑十', phone: '13800138008', position: '中场', total_games: 8, total_goals: 5, total_assists: 7, wins: 6, draws: 2, losses: 0, captain_count: 1, total_points: 6*3 + 2*1 + 1 },
+  { id: 9, name: '陈一', phone: '13800138009', position: '前锋', total_games: 7, total_goals: 9, total_assists: 4, wins: 5, draws: 2, losses: 0, captain_count: 0, total_points: 5*3 + 2*1 + 0 },
+  { id: 10, name: '刘二', phone: '13800138010', position: '后卫', total_games: 10, total_goals: 1, total_assists: 2, wins: 8, draws: 2, losses: 0, captain_count: 4, total_points: 8*3 + 2*1 + 4 },
+  { id: 11, name: '杨明', phone: '13800138011', position: '守门员', total_games: 6, total_goals: 0, total_assists: 0, wins: 4, draws: 2, losses: 0, captain_count: 2, total_points: 4*3 + 2*1 + 2 },
+  { id: 12, name: '林海', phone: '13800138012', position: '中场', total_games: 8, total_goals: 4, total_assists: 6, wins: 6, draws: 2, losses: 0, captain_count: 1, total_points: 6*3 + 2*1 + 1 },
+  { id: 13, name: '黄强', phone: '13800138013', position: '前锋', total_games: 9, total_goals: 11, total_assists: 5, wins: 7, draws: 2, losses: 0, captain_count: 2, total_points: 7*3 + 2*1 + 2 },
+  { id: 14, name: '周杰', phone: '13800138014', position: '后卫', total_games: 7, total_goals: 2, total_assists: 4, wins: 5, draws: 2, losses: 0, captain_count: 0, total_points: 5*3 + 2*1 + 0 },
+  { id: 15, name: '吴涛', phone: '13800138015', position: '中场', total_games: 8, total_goals: 3, total_assists: 5, wins: 6, draws: 2, losses: 0, captain_count: 0, total_points: 6*3 + 2*1 + 0 },
 ];
 
 // 比赛数据 - 添加 need_supplement 字段表示需要补录
